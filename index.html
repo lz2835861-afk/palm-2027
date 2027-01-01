@@ -365,7 +365,43 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{if(moving){let [x,y]=point(e);if(mode==='demo'&&moving.i===2&&Math.hypot(x-moving.mx,y-moving.my)<6)launch(hands[1],performance.now(),1.8);moving=null;return}if(drag>=0){let p=hands[drag],t=performance.now();
  if(drag===1&&(t-press.t<280||press.py-p.y>50))launch(p,t,1.8);drag=-1}}
 canvas.onpointercancel=()=>{moving=null;drag=-1}
-let recorder,bus,sourceNode,clipURL,started,recordCanvas=make(),out=recordCanvas.getContext('2d')
+let fallbackFrames=[],lastBackup=-1,keepAlive
+// A video-only WebM fallback for browsers that expose MediaRecorder but return empty chunks.
+function backupFrame(t){
+ if(t-lastBackup<66||!fallbackFrames)return
+ lastBackup=t
+ let url=recordCanvas.toDataURL('image/webp',.83)
+ if(!url.startsWith('data:image/webp'))return
+ let b=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))
+ let view=new DataView(b.buffer)
+ for(let i=12;i+8<b.length;){
+ let n=view.getUint32(i+4,true)
+ if(view.getUint32(i)===0x56503820){fallbackFrames.push([Math.round(Math.max(0,t-started)),b.subarray(i+8,i+8+n)]);break}
+ i+=8+n+(n%2)
+ }
+}
+function webm(frames,w,h){
+ let bytes=(...a)=>new Uint8Array(a),uint=n=>{let a=[n&255];while(n=Math.floor(n/256))a.unshift(n&255);return bytes(...a)}
+ function el(id,...parts){
+ let body=new Blob(parts),n=body.size,k=1
+ while(n>=2**(7*k)-1)k++
+ return new Blob([uint(id),uint(n+2**(7*k)),body])
+ }
+ let num=(i,n)=>el(i,uint(n)),time=new ArrayBuffer(8)
+ new DataView(time).setFloat64(0,frames.at(-1)[0]+70)
+ let head=el(0x1a45dfa3,num(0x4286,1),num(0x42f7,1),num(0x42f2,4),num(0x42f3,8),el(0x4282,'webm'),num(0x4287,2),num(0x4285,2))
+ let info=el(0x1549a966,num(0x2ad7b1,1000000),el(0x4d80,'Palm'),el(0x5741,'Palm'),el(0x4489,time))
+ let tracks=el(0x1654ae6b,el(0xae,num(0xd7,1),num(0x73c5,1),num(0x83,1),el(0x86,'V_VP8'),el(0xe0,num(0xb0,w),num(0xba,h))))
+ let clusters=[],blocks=[],start=0
+ for(let [t,data] of frames){
+ if(t-start>5000&&blocks.length){clusters.push(el(0x1f43b675,num(0xe7,start),...blocks));blocks=[];start=t}
+ let dt=t-start;blocks.push(el(0xa3,bytes(129,dt>>8,dt&255,128),data))
+ }
+ clusters.push(el(0x1f43b675,num(0xe7,start),...blocks))
+ return new Blob([head,el(0x18538067,info,tracks,...clusters)],{type:'video/webm'})
+}
+
+let recordStream,recorder,bus,sourceNode,clipURL,started,recordCanvas=make(),out=recordCanvas.getContext('2d')
 function frameGuide(){
  let guide=$('guide'),stage=$('stage').getBoundingClientRect(),r=canvas.getBoundingClientRect()
  let ratio=$('ratio').value==='wide'?16/9:9/16
@@ -380,6 +416,8 @@ function paintRecord(t){
  let {width:w,height:h}=recordCanvas
  let scale=($('fit').value==='cover'?Math.max:Math.min)(w/W,h/H)
  out.fillStyle='black';out.fillRect(0,0,w,h);out.drawImage(canvas,(w-W*scale)/2,(h-H*scale)/2,W*scale,H*scale)
+ if(recordStream)recordStream.getVideoTracks()[0]?.requestFrame?.()
+ if(fallbackFrames)backupFrame(t)
  let secs=Math.floor(Math.max(0,t-started)/1000)
  $('timer').textContent=String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0')
 }
@@ -397,22 +435,29 @@ $('rec').onclick=async()=>{
  let wide=$('ratio').value==='wide',stream,parts=[]
  recordCanvas.width=wide?1280:720;recordCanvas.height=wide?720:1280
  try{
- stream=recordCanvas.captureStream(30)
+ fallbackFrames=[];lastBackup=-100
+ stream=recordStream=recordCanvas.captureStream(30)
  if(audioCtx){
  await audioCtx.resume()
- bus??=audioCtx.createMediaStreamDestination()
+ if(!bus){
+ bus=audioCtx.createMediaStreamDestination()
+ keepAlive=audioCtx.createConstantSource();keepAlive.offset.value=0;keepAlive.connect(bus);keepAlive.start()
+ }
  if(mode==='file'&&!sourceNode){sourceNode=audioCtx.createMediaElementSource(v);sourceNode.connect(audioCtx.destination);sourceNode.connect(bus)}
- stream.addTrack(bus.stream.getAudioTracks()[0].clone())
+ stream.addTrack(bus.stream.getAudioTracks()[0])
  }
  let mimeType=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))
  let rec=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:5500000})
  recorder=rec
- rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
+ rec.ondataavailable=e=>{if(e.data.size){parts.push(e.data);if(parts.length>=2&&parts[1].size>1024)fallbackFrames=null}}
  rec.onerror=()=>{$('recinfo').textContent='录制中断，请检查浏览器可用内存。'}
  rec.onstop=()=>{
- stream.getTracks().forEach(tr=>tr.stop());recordingUI(false)
+ stream.getVideoTracks().forEach(tr=>tr.stop());recordingUI(false);recordStream=null
+ let backup=!parts.length&&fallbackFrames?.length
+ if(backup)parts=[webm(fallbackFrames,recordCanvas.width,recordCanvas.height)]
+ fallbackFrames=null
  if(!parts.length){$('recinfo').textContent='没有录到内容，请重试。';return}
- let type=rec.mimeType||parts[0].type,ext=type.includes('mp4')?'mp4':'webm'
+ let type=backup?'video/webm':rec.mimeType||parts[0].type,ext=type.includes('mp4')?'mp4':'webm'
  let file=new Blob(parts,{type})
  if(clipURL)URL.revokeObjectURL(clipURL)
  clipURL=URL.createObjectURL(file)
@@ -420,13 +465,13 @@ $('rec').onclick=async()=>{
  $('save').download='Palm-2027-'+Date.now()+'.'+ext
  $('save').textContent='保存到本地 · '+ext.toUpperCase()+' ↓'
  $('review').hidden=false
- $('recinfo').textContent='录制完成。请在下次录制或离开页面前保存视频。'
+ $('recinfo').textContent=backup?'浏览器未输出音视频流，已生成无声视频。请在下次录制前保存。':'录制完成。请在下次录制或离开页面前保存视频。'
  $('review').scrollIntoView({block:'nearest'})
  }
  started=performance.now();rec.start(1000);paintRecord(started);recordingUI(true)
  $('recinfo').textContent='正在录制 · 仅包含合成画面和已开启的声音。停止后可预览并保存。'
  }catch(e){
- stream?.getTracks().forEach(tr=>tr.stop());recordingUI(false);$('recinfo').textContent='录制启动失败，请重试或使用 Chrome / Edge。'+e.name
+ stream?.getVideoTracks().forEach(tr=>tr.stop());recordingUI(false);recordStream=null;$('recinfo').textContent='录制启动失败，请重试或使用 Chrome / Edge。'+e.name
  }
 }
 
