@@ -16,7 +16,7 @@ html,body{margin-block:0}html{background:#101117}body{margin-inline:auto;min-wid
 .bar>.row,#passes{flex-wrap:wrap}.bar>.row{justify-content:flex-start}#stage{grid-template-columns:minmax(0,1fr)}#screen{min-width:0;max-width:100%;display:block}
 #passes{padding:10px 14px;justify-content:center}#passes button{font-size:13px;padding:7px 10px}header a,header button{color:#ffda88;font-size:13px}
 #welcome{position:fixed;inset:0;z-index:5;background:#78beff;color:white;isolation:isolate;overflow:hidden;text-align:center}
-body:has(#welcome:not([hidden])){overflow:hidden}
+body:has(#welcome:not([hidden])){overflow:hidden}body:has(#welcome:not([hidden])) :is(main,header,footer){display:none}
 #land,#land #stage,#land #screen{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;border:0;padding:0;margin:0;object-fit:fill}
 .headline,.dock{position:absolute;left:0;right:0;pointer-events:none}
 .headline{top:max(env(safe-area-inset-top),3dvh);text-shadow:0 3px 10px #13539599;font:bold clamp(10px,1.6vmin,16px) system-ui;letter-spacing:.14em;color:#fff9cf}
@@ -149,7 +149,7 @@ function oval(x,y,w,h,colors){
 let hands=[],person,drag=-1,press,clock=0
 function resetTracks(){resetPass();restore();hands=[{},{}];person=null;masked=false;lastFrame=-1}
 function character(t){
- let k=Math.min(W/820,H/900),x=W/2,y=H*.485+4*k*Math.sin(t*.003),cream=['#fffce0','#ffdd78','#db8134']
+ let k=Math.min(W/820,H/900),x=W/2,y=H*.69-184*k+4*k*Math.sin(t*.003),cream=['#fffce0','#ffdd78','#db8134']
  c.save();c.translate(x,y);c.scale(k,k)
  oval(0,181,159,19,['#28491877','#28491800'])
  for(let sign of [-1,1])oval(62*sign,158,50,26,cream)
@@ -171,7 +171,7 @@ function character(t){
  c.restore();person={seen:t}
 }
 let owner=[0,1],flights=[null,null],lastToss=[-1e4,-1e4],bound=false
-function resetPass(){owner=[0,1];flights=[null,null];lastToss=[-1e4,-1e4];bound=false}
+function resetPass(){motion=null;owner=[0,1];flights=[null,null];lastToss=[-1e4,-1e4];bound=false}
 function order(){return hands[0].x>hands[1].x?[1,0]:[0,1]}
 function toss(from,t,swap=false,self=false){
  if(!Number.isFinite(hands[from]?.x)||t-hands[from].seen>420)return
@@ -350,7 +350,7 @@ function draw(t){
  boxes=[];meshes.forEach(m=>m.visible=false)
  let now=mode==='file'&&v.paused?clock:t;clock=now
  let live=p=>p&&now-p.seen<360
- if(live(person))mode==='demo'?show(0,W/2,H*.485-Math.min(W/820,H/900)*166):show(0,W*.173,H*.765)
+ if(live(person))mode==='demo'?show(0,W/2,H*.69-Math.min(W/820,H/900)*350):show(0,W*.173,H*.765)
  for(let i=0;i<2;i++){
  let f=flights[i]
  if(f&&now-f.start>=f.duration){owner[i]=now-hands[f.dst].seen<480?f.dst:f.src;flights[i]=null}
