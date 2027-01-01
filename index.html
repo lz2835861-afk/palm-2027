@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>掌上跨年 · Palm 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(1200px,94%);background:#101117;color:#f6f5fc;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;--a:#ffda88;--line:#33343e}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:30px 0}strong{font-size:21px}small,#status,footer{color:#a7a8b7;font-size:13px}b{color:var(--a)}em{font:bold italic 24px Arial;color:var(--a);margin-right:12px}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:20px}section,aside{border:1px solid var(--line);border-radius:22px;background:#1a1b23;overflow:hidden}section{display:flex;flex-direction:column}aside{padding:22px}h2{font-size:16px;margin:0}button,select{font:inherit;color:inherit;border:1px solid #41424f;border-radius:11px;background:#292a34;cursor:pointer;padding:9px 14px}button:hover,select:hover{border-color:var(--a)}button:active{transform:scale(.97)}.primary,.active{background:var(--a);color:#20190d;font-weight:bold;border-color:transparent}.bare{background:none;border:none;color:#b7b7c7;padding:5px}#stage{flex:1;display:grid;place-items:center;background:#08090c;min-height:300px;position:relative}canvas{display:block;width:100%;max-height:72vh;object-fit:contain;touch-action:none}#stage:fullscreen canvas{height:100vh;max-height:none}.bar{padding:15px 18px;flex-wrap:wrap}.rule{border-top:1px solid var(--line);margin:19px 0}label.row{margin:15px 0 5px}input{accent-color:var(--a);cursor:pointer}input[type=range]{width:100%;margin:7px 0;height:5px}input[type=color]{width:44px;height:31px;background:none;padding:0;border:none}select{width:65%;padding:7px}#colors{display:flex;gap:11px;margin-top:10px}#colors button{width:25px;height:25px;border-radius:100%;padding:0;border:2px solid #ffffff30}#colors button:hover{outline:2px solid white}.tabs{display:flex;gap:5px;margin:14px 0 8px}.tabs button{flex:1;padding:7px 2px}footer{padding:20px 4px;flex-wrap:wrap}[hidden]{display:none!important}#seek{flex:1;min-width:55px}#notice{color:var(--a)}@media(max-width:850px){main{grid-template-columns:1fr}header{padding:16px 0}header small{display:none}#stage{min-height:0}.bar{padding:12px}button{padding:8px 10px}aside{padding:18px}}
+</style>
+<header><strong><em>✦ PALM</em>掌上跨年</strong><small>2026　→　2027　 /　 手势互动影像</small></header>
+<main><section>
+<div class="row bar"><div class="row"><button class="primary" id="cam">开启摄像头</button><button id="upload">↑　导入视频</button><button class="bare" id="demo">演示</button></div><span id="status" role="status">●　互动演示</span></div>
+<div id="stage"><canvas id="screen" width="1280" height="720"></canvas></div>
+<div class="row bar" id="playbar" hidden><button id="play">暂停</button><input id="seek" aria-label="进度" type="range" step=".01" min="0" value="0"><button id="sound">开启原声</button></div>
+<div class="row bar"><small id="hint">点击 6 或 7 试抛，也可以拖动小手</small><div class="row"><button id="load">预加载识别</button><button id="snap">保存照片</button><button id="full">⛶　全屏</button></div></div>
+</section>
+<aside><div class="row"><h2>数字样式</h2><button class="bare" id="reset">↺ 恢复默认</button></div>
+<label class="row">字体<select id="font"><option value="">奶油金 · 斜体</option><option value="bold Arial">现代黑体</option><option value="bold Georgia">经典衬线</option><option value="bold monospace">等宽数字</option></select></label>
+<label class="row">颜色<span class="row"><small id="hex"></small><input id="color" type="color" value="#ffcf72"></span></label>
+<div id="colors"></div>
+<label class="row">大小<b id="sz"></b></label><input aria-label="大小" id="size" type="range" min="55" max="150" value="100">
+<div class="rule"></div><div class="row"><h2>手势抛接</h2><input aria-label="手势抛接" type="checkbox" checked id="throwing"></div>
+<label class="row">掌上间距<b id="cm"></b></label><input aria-label="掌上间距" id="gap" type="range" min="0" max="6" step=".5" value="2">
+<div class="rule"></div><h2>背景</h2><div class="tabs" id="tabs"><button class="active">原画</button><button>模糊</button><button>自定义</button></div>
+<small>自定义可选择本地背景图片</small></aside></main>
+<footer><span id="notice">画面左手托 6，右手托 7。快速向上抬手，数字会落回手上。</span><span>影像仅在本机处理</span></footer>
+<input hidden type="file" accept="video/*" id="file"><input hidden type="file" accept="image/*" id="photo"><video hidden muted playsinline loop id="video"></video>
+<script>
+const $=id=>document.getElementById(id), v=$('video'), canvas=$('screen'), c=canvas.getContext('2d'), make=()=>document.createElement('canvas'), mask=make(), sky=make(), fg=make(), probe=make(), clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
+let W,H,U,mode='demo',bg=0,picture,renderer,scene,camera,meshes=[],tiles=[],model,busy=false,epoch=0,url,lastFrame=-1,masked=false,frameId,ready=false
+const statusText=s=>$('status').textContent='●　'+s, note=s=>$('notice').textContent=s
+function script(src){return new Promise((ok,no)=>{let s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+const paths={
+2:'M16 15 Q32 0 51 1 C74 2 81 23 69 43 Q60 59 32 83 L69 83 L65 99 H0 L3 85 Q52 45 55 29 Q58 8 25 26Z',
+0:'M47 0 C87 0 68 102 24 101 C-16 100 3 0 47 0Z M44 16 C27 16 11 85 27 85 C45 85 60 16 44 16Z',
+6:'M76 12 L64 24 C52 8 34 19 26 45 C52 25 76 45 62 77 C47 112 -3 110 1 70 C4 24 40 -21 76 12Z M22 60 C10 95 42 92 46 66 Q49 45 22 60Z',
+7:'M4 3 H69 L66 16 Q33 52 22 99 H2 Q14 54 42 20 H0Z'}
+function tile(str){
+ let el=make(),n=str.length;el.width=(n*76+18)*4;el.height=120*4
+ let a=el.getContext('2d');a.scale(4,4);a.translate(5,6)
+ let g=a.createLinearGradient(0,0,0,100),col=$('color').value;g.addColorStop(0,col);g.addColorStop(1,col==='#ffcf72'?'#fff1cc':col)
+ a.lineJoin='round';a.lineWidth=1.45
+ for(let k=5;k>=0;k--)Array.from(str).forEach((d,i)=>{
+ a.save();a.translate(i*76+k*1.15,k);a.fillStyle=k?'white':g;a.strokeStyle='rgba(105,64,16,.58)'
+ if(!$('font').value){let p=new Path2D(paths[d]);a.fill(p,'evenodd');if(!k)a.stroke(p)}
+ else{a.font=$('font').value+' 138px';a.textAlign='center';a.fillText(d,36,99,73);if(!k)a.strokeText(d,36,99,73)}
+ a.restore()})
+ return el
+}
+function style(){
+ $('hex').textContent=$('color').value.toUpperCase();$('sz').textContent=$('size').value+'%';$('cm').textContent='约 '+$('gap').value+' cm'
+ tiles=['202','6','7'].map(tile)
+ meshes.forEach((m,i)=>{m.material.map?.dispose();let t=new THREE.CanvasTexture(tiles[i]);t.colorSpace=THREE.SRGBColorSpace;m.material.map=t;m.material.needsUpdate=true})
+}
+function resize(w,h){
+ W=canvas.width=w;H=canvas.height=h;U=Math.min(H,W*.85)
+ for(let el of [mask,sky,fg]){el.width=W;el.height=H}
+ probe.width=Math.min(W,768);probe.height=Math.round(H*probe.width/W)
+ if(renderer){renderer.setSize(W,H,false);camera=new THREE.OrthographicCamera(0,W,H,0,1,3000);camera.position.z=1500}
+ sunset()
+}
+async function init3(){
+ try{await script('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js')
+ scene=new THREE.Scene();renderer=new THREE.WebGLRenderer({alpha:true,antialias:true})
+ meshes=tiles.map(()=>{let m=new THREE.Mesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false}));scene.add(m);return m})
+ resize(W,H);style()
+ }catch{renderer=null;meshes=[];note('3D 加载失败，已启用平面数字。联网并刷新可重试。')}
+}
+function show(i,x,y,angle=0){
+ let el=tiles[i],h=U*.158*$('size').value/100,w=h*el.width/el.height
+ x=clamp(x,w/2,W-w/2);y=clamp(y,h,H)-h/2
+ if(renderer){let m=meshes[i];m.visible=true;m.scale.set(w,h,1);m.position.set(x,H-y,angle*90);m.rotation.set(angle*.52,angle*.83,-angle*.3)}
+ else{c.save();c.translate(x,y);c.rotate(angle*.3);c.drawImage(el,-w/2,-h/2,w,h);c.restore()}
+}
+function sunset(){
+ let a=sky.getContext('2d');a.save();a.scale(W/1280,H/720)
+ let g=a.createLinearGradient(0,0,0,720)
+ ;['#292454','#74558a','#e88989','#ffc283','#804b75','#242344'].forEach((s,i)=>g.addColorStop([0,.23,.44,.61,.66,1][i],s))
+ a.fillStyle=g;a.fillRect(0,0,1280,720)
+ for(let i=1;i<95;i++){a.fillStyle='#fff9';a.fillRect(i*941%1280,i*i*17%260,i%3+1,2)}
+ a.shadowColor='#ffbd59';a.shadowBlur=65;a.fillStyle='#fff2b2';a.beginPath();a.arc(280,357,74,0,7);a.fill();a.shadowBlur=0
+ for(let j=0;j<3;j++){a.fillStyle=['#a35372','#67416a','#382e55'][j];a.beginPath();a.moveTo(0,447+j*6)
+ for(let i=0;i<=1280;i+=8)a.lineTo(i,443+j*8-(Math.abs(i-280)*.14+48-j*12)*(1+.28*Math.cos(i*.026+j*4)+.12*Math.sin(i*.063)+.036*Math.cos(i)))
+ a.lineTo(1280,447+j*6);a.fill()}
+ for(let i=0;i<430;i++){a.fillStyle=i%2?'#ffc28d99':'#ffbbbe30';a.fillRect(i%2?280+Math.sin(i*45)*(i%173)-30:i*71%1280,460+i*37%260,6+i%58,1+i%3)}
+ a.restore()
+}
+function oval(x,y,w,h,colors){
+ let g=c.createRadialGradient(x-w*.38,y-h*.65,0,x,y,Math.max(w,h)*1.14)
+ colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s));c.fillStyle=g;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()
+}
+let hands=[],person,drag=-1,press,clock=0
+function resetTracks(){hands=[{},{}];person=null;masked=false;lastFrame=-1}
+function character(t){
+ let x=W*.611,y=H*.589+7*Math.sin(t*.002),cream=['#fffce0','#ffe494','#e78b49']
+ oval(x,y+276,217,267,cream);oval(x,y,178,163,cream)
+ for(let k of [-1,1]){
+ oval(x+k*87,y+36,30,15,['#ff977c','#ffd589'])
+ oval(x+k*70,y-6,18,Math.sin(t*.002)>.995?3:25,['#67403a','#241824'])
+ if(Math.sin(t*.002)<=.995)oval(x+k*70-4,y-16,5,6,['white','#fff6eb'])
+ }
+ c.lineWidth=7;c.lineCap='round';c.strokeStyle='#50272b';c.beginPath();c.arc(x,y+11,22,.37,Math.PI-.37);c.stroke()
+ hands.forEach((p,i)=>{
+ if(drag!==i){p.x=i?1100:465;p.y=(i?536:463)+16*Math.sin(t*.002+i*3)}
+ p.scale=12;p.seen=t;oval(p.x,p.y+47,86,47,cream)
+ })
+ person={x:221,y:551,seen:t}
+}
+function launch(p,t,power){
+ if(!$('throwing').checked||p.flight)return
+ p.flight={start:t,x:p.x,y:p.y,duration:clamp(520+power*95,580,910),lift:U*clamp(.14+power*.08,.2,.45)}
+}
+function track(p,x,y,scale,t,key,cy){
+ let dt=(t-p.seen)/1000,fresh=!(dt>0&&dt<.32)||p.key!==key||Math.abs(p.x-x)>.33*W
+ let speed=fresh?0:(p.cy-cy)/U/dt
+ if(!fresh&&speed>.87&&(speed-p.speed)/dt>4.2&&speed<6&&p.cy-cy>U*.023&&t>(p.cool||0)){launch(p,t,speed);p.cool=t+1000}
+ let a=fresh?1:clamp(dt*18,.53,1)
+ Object.assign(p,{x:fresh?x:p.x+(x-p.x)*a,y:fresh?y:p.y+(y-p.y)*a,scale,seen:t,key,cy,speed})
+}
+function detect(r){
+ if(mode==='demo'||frameId!==epoch)return
+ let t=performance.now(),pose=r.poseLandmarks
+ if(bg&&r.segmentationMask){mask.getContext('2d').drawImage(r.segmentationMask,0,0,W,H);masked=true}
+ let arr=[r.leftHandLandmarks,r.rightHandLandmarks].map((l,k)=>{
+ if(!l)return null
+ let x=0,y=0;for(let j of [0,5,9,13,17]){x+=l[j].x*W/5;y+=l[j].y*H/5}
+ let scale=clamp(Math.hypot((l[5].x-l[17].x)*W,(l[5].y-l[17].y)*H)/7.5,U*.005,U*.04)
+ return {x,y,top:Math.min(...l.map(p=>p.y))*H,scale,k}
+ }).filter(Boolean).sort((a,b)=>a.x-b.x)
+ let center=W/2
+ if(pose){
+ let a=pose[11],b=pose[12];center=(a.x+b.x)*W/2
+ let x=Math.min(a.x,b.x)*W-U*.185,y=(a.y+b.y)*H/2+U*.13
+ let f=person&&t-person.seen<350?.35:1
+ person={x:f*x+(1-f)*(person?.x||0),y:f*y+(1-f)*(person?.y||0),seen:t}
+ }
+ arr.forEach((p,i)=>{
+ let side=arr.length===2?i:+(p.x>=center)
+ if(arr.length===1&&hands[1-side].key===p.k)hands[1-side].seen=-999
+ track(hands[side],p.x,p.top,p.scale,t,p.k,p.y)
+ })
+ statusText(pose||arr.length?'已识别 '+arr.length+' 只手':'等待人物入镜')
+}
+const base='https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/'
+let loading
+async function prepare(){
+ if(!window.Holistic)await script(base+'holistic.js')
+ let m=new Holistic({locateFile:f=>base+f})
+ m.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:true,minDetectionConfidence:.5,minTrackingConfidence:.5})
+ m.onResults(detect);await m.initialize();model=m
+}
+async function infer(){
+ if(busy||!ready||v.readyState<2||lastFrame===v.currentTime)return
+ busy=true;frameId=epoch;lastFrame=v.currentTime
+ try{probe.getContext('2d').drawImage(v,0,0,probe.width,probe.height);await model.send({image:probe})}
+ catch{ready=false;statusText('识别失败');note('请检查网络及 WebGL 支持，刷新后重试。')}
+ finally{busy=false}
+}
+function composite(){
+ let src=mode==='demo'?sky:v
+ if(!bg||mode!=='demo'&&!masked){c.drawImage(src,0,0,W,H);return}
+ if(bg===1){c.save();c.filter='blur('+Math.round(U*.026)+'px)';c.drawImage(src,-W*.06,-H*.06,W*1.12,H*1.12);c.restore()}
+ else{let s=Math.max(W/picture.width,H/picture.height),w=picture.width*s,h=picture.height*s;c.drawImage(picture,(W-w)/2,(H-h)/2,w,h)}
+ if(mode!=='demo'){
+ let a=fg.getContext('2d');a.drawImage(v,0,0,W,H);a.globalCompositeOperation='destination-in';a.drawImage(mask,0,0);a.globalCompositeOperation='source-over';c.drawImage(fg,0,0)
+ }
+}
+function draw(t){
+ requestAnimationFrame(draw)
+ if(mode!=='demo'&&v.readyState<2)return
+ composite()
+ if(mode==='demo')character(t)
+ else{infer();if(mode==='file')$('seek').value=v.currentTime}
+ meshes.forEach(m=>m.visible=false)
+ let now=mode==='file'&&v.paused?clock:t;clock=now
+ let live=p=>p&&now-p.seen<360
+ if(live(person)){
+ let x=person.x,y=person.y,s=U*.158*$('size').value/100
+ if(live(hands[0])&&Math.abs(y-hands[0].y)<s*1.15&&Math.abs(Math.max(s,x)-hands[0].x)<s*1.4){
+ x=hands[0].x-s*1.44;if(x<s)y=hands[0].y+(hands[0].y<H-s*1.4?s*1.28:-s*1.38)
+ }
+ show(0,x,y)
+ }
+ hands.forEach((p,i)=>{
+ let u=p.flight?clamp((now-p.flight.start)/p.flight.duration,0,1):1
+ if(u>=1)p.flight=null
+ if(!live(p)&&!p.flight)return
+ let x=p.x,y=p.y,a=0
+ if(p.flight){let f=p.flight;y=f.y+(y-f.y)*u-4*u*(1-u)*f.lift;x=f.x+(x-f.x)*u;a=Math.sin(u*Math.PI)*(i?1:-1)}
+ show(i+1,x,y-p.scale*$('gap').value+.035*U*.158,a)
+ })
+ if(renderer){renderer.render(scene,camera);c.drawImage(renderer.domElement,0,0)}
+}
+
+function stop(){
+ epoch++;ready=false;drag=-1;v.pause();v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url)
+ $('playbar').hidden=true;$('cam').textContent='开启摄像头';resetTracks();v.muted=true;$('sound').textContent='开启原声'
+}
+$('load').onclick=async()=>{
+ let id=epoch;statusText('加载识别模型…');$('load').disabled=true
+ try{
+ await (loading??=prepare())
+ if(id!==epoch)return
+ probe.getContext('2d').drawImage(canvas,0,0,probe.width,probe.height)
+ busy=true;await model.send({image:probe})
+ if(id===epoch){statusText('识别已就绪');$('load').hidden=true}
+ }catch{loading=null;if(id===epoch)statusText('加载失败，请重试')}
+ finally{busy=false;$('load').disabled=false}
+}
+function demo(){
+ stop();mode='demo';$('load').hidden=!!model;resize(1280,720);statusText('互动演示');$('hint').textContent='点击 6 或 7 试抛，也可以拖动小手'
+}
+async function start(file){
+ stop();$('load').hidden=true;let id=epoch;mode=file?'file':'cam';statusText('准备画面…')
+ try{
+ if(file){url=URL.createObjectURL(file);v.src=url}
+ else{let stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false})
+ if(id!==epoch){stream.getTracks().forEach(t=>t.stop());return}
+ v.srcObject=stream;$('cam').textContent='关闭摄像头'}
+ await v.play();if(id!==epoch)return
+ resize(v.videoWidth,v.videoHeight)
+ if(file){v.pause();$('seek').max=v.duration;$('playbar').hidden=false}
+ $('hint').textContent='请让肩膀和手掌同时入镜，快速上抬试抛'
+ }catch{if(id===epoch){demo();note(file?'无法播放，请换用 H.264 MP4 视频。':'无法开启摄像头，请检查设备及网站权限。')}return}
+ statusText('加载识别模型…');note('首次加载需要联网，视频和摄像头画面不会上传。')
+ try{await (loading??=prepare());if(id!==epoch)return
+ ready=true;statusText('正在识别…');note('画面左侧为 6，右侧为 7。间距按掌宽估算。')
+ if(file){v.currentTime=0;await v.play()}}
+ catch{loading=null;if(id===epoch){statusText('模型未就绪');note('请检查网络与 WebGL，重新导入或重启摄像头。')}}
+}
+$('cam').onclick=()=>mode==='cam'?demo():start()
+$('demo').onclick=demo
+$('upload').onclick=()=>$('file').click()
+$('file').onchange=e=>{if(e.target.files[0])start(e.target.files[0]);e.target.value=''}
+$('play').onclick=()=>v.paused?v.play():v.pause()
+v.onpause=()=>$('play').textContent='播放';v.onplay=()=>$('play').textContent='暂停'
+$('seek').oninput=e=>{resetTracks();v.currentTime=+e.target.value}
+$('sound').onclick=()=>{$('sound').textContent=(v.muted=!v.muted)?'开启原声':'静音'}
+function background(i){bg=i;lastFrame=-1;Array.from($('tabs').children).forEach((b,j)=>b.classList.toggle('active',i===j))}
+Array.from($('tabs').children).forEach((b,i)=>b.onclick=()=>i===2?$('photo').click():background(i))
+$('photo').onchange=async e=>{
+ let f=e.target.files[0];if(!f)return
+ let img=new Image();img.src=URL.createObjectURL(f)
+ try{await img.decode();picture=img;background(2)}catch{note('图片无法读取，请选择 JPG 或 PNG。')}finally{URL.revokeObjectURL(img.src);e.target.value=''}
+}
+for(let color of ['#ffcf72','#fffaf0','#ff8eab','#bfadff','#83c6ff','#77e5c4','#202031']){
+ let b=document.createElement('button');b.style.background=color;b.title=color;b.onclick=()=>{$('color').value=color;style()};$('colors').append(b)
+}
+for(let id of ['color','font','gap','size'])$(id).oninput=style
+$('reset').onclick=()=>{$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;$('throwing').checked=true;background(0);style()}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.()
+$('snap').onclick=()=>{let a=document.createElement('a');a.download='Palm-2027.png';a.href=canvas.toDataURL();a.click()}
+function point(e){let r=canvas.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return [(e.clientX-r.x-r.width/2)/s+W/2,(e.clientY-r.y-r.height/2)/s+H/2]}
+canvas.onpointerdown=e=>{
+ if(mode!=='demo')return
+ let [x,y]=point(e);drag=hands.findIndex(p=>Math.abs(p.x-x)<100&&y>p.y-230&&y<p.y+100)
+ if(drag<0)return
+ canvas.setPointerCapture(e.pointerId);let p=hands[drag];press={x,y,px:p.x,py:p.y,t:performance.now()}
+}
+canvas.onpointermove=e=>{
+ if(drag<0)return
+ let [x,y]=point(e),p=hands[drag];p.x=clamp(press.px+x-press.x,drag?800:90,drag?1190:660);p.y=clamp(press.py+y-press.y,160,630)
+}
+canvas.onpointerup=e=>{if(drag>=0){let p=hands[drag],t=performance.now();if(t-press.t<280||press.py-p.y>50)launch(p,t,1.8);drag=-1}}
+canvas.onpointercancel=()=>drag=-1
+window.addEventListener('pagehide',stop)
+demo();style();init3();requestAnimationFrame(draw)
+</script></html>
