@@ -10,20 +10,20 @@ header,.row,footer{display:flex;align-items:center;justify-content:space-between
 <div class="row bar"><div class="row"><button class="primary" id="cam">开启摄像头</button><button id="upload">↑　导入视频</button><button class="bare" id="demo">演示</button></div><span id="status" role="status">●　互动演示</span></div>
 <div id="stage"><canvas id="screen" width="1280" height="720"></canvas></div>
 <div class="row bar" id="playbar" hidden><button id="play">暂停</button><input id="seek" aria-label="进度" type="range" step=".01" min="0" value="0"><button id="sound">开启原声</button></div>
-<div class="row bar"><small id="hint">点击 6 或 7 试抛，也可以拖动小手</small><div class="row"><button id="load">预加载识别</button><button id="snap">保存照片</button><button id="full">⛶　全屏</button></div></div>
+<div class="row bar"><small id="hint">快速拖动左手试飞，点击右手试抛</small><div class="row"><button id="load">预加载识别</button><button id="snap">保存照片</button><button id="full">⛶　全屏</button></div></div>
 </section>
-<aside><div class="row"><h2>数字样式</h2><button class="bare" id="reset">↺ 恢复默认</button></div>
+<aside><div class="row"><h2>水平镜像</h2><label><input type="checkbox" id="camMirror">摄像头</label><label><input type="checkbox" id="fileMirror">视频</label></div><div class="rule"></div><div class="row"><h2>数字样式</h2><button class="bare" id="reset">↺ 恢复默认</button></div>
 <label class="row">字体<select id="font"><option value="">奶油金 · 斜体</option><option value="bold Arial">现代黑体</option><option value="bold Georgia">经典衬线</option><option value="bold monospace">等宽数字</option></select></label>
 <label class="row">颜色<span class="row"><small id="hex"></small><input id="color" type="color" value="#ffcf72"></span></label>
 <div id="colors"></div>
 <label class="row">大小<b id="sz"></b></label><input aria-label="大小" id="size" type="range" min="55" max="150" value="100">
 <div class="rule"></div><div class="row"><h2>手势抛接</h2><input aria-label="手势抛接" type="checkbox" checked id="throwing"></div>
-<div class="row" style="margin:12px 0"><button id="flick">试弹 6 ↗</button><label>弹飞音效 <input id="fx" type="checkbox" checked></label></div>
-<small>托 6 的手用拇指扣住食指或中指，再快速弹开。收手再入镜可找回 6。</small>
+<div class="row" style="margin:12px 0"><button id="flick">侧飞 ↗</button><button id="front">向前滚</button><label>音效 <input id="fx" type="checkbox" checked></label></div>
+<small>画面左手快速挥动，6 顺势飞出。五指张开、掌心朝镜头，6 向前滚出。收手再入镜可找回。</small>
 <label class="row">掌上间距<b id="cm"></b></label><input aria-label="掌上间距" id="gap" type="range" min="0" max="6" step=".5" value="2">
 <div class="rule"></div><h2>背景</h2><div class="tabs" id="tabs"><button class="active">原画</button><button>模糊</button><button>自定义</button></div>
 <small>自定义可选择本地背景图片</small></aside></main>
-<footer><span id="notice">画面左手托 6，右手托 7。快速向上抬手，数字会落回手上。</span><span>影像仅在本机处理</span></footer>
+<footer><span id="notice">左侧挥手弹飞 6，右侧抬手抛接 7。镜像只改变影像，数字保持正向。</span><span>影像仅在本机处理</span></footer>
 <input hidden type="file" accept="video/*" id="file"><input hidden type="file" accept="image/*" id="photo"><video hidden muted playsinline loop id="video"></video>
 <script>
 const $=id=>document.getElementById(id), v=$('video'), canvas=$('screen'), c=canvas.getContext('2d'), make=()=>document.createElement('canvas'), mask=make(), sky=make(), fg=make(), probe=make(), clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
@@ -66,11 +66,11 @@ async function init3(){
  resize(W,H);style()
  }catch{renderer=null;meshes=[];note('3D 加载失败，已启用平面数字。联网并刷新可重试。')}
 }
-function show(i,x,y,angle=0,spin=0){
+function show(i,x,y,angle=0,spin=0,zoom=1,opacity=1){
  let el=tiles[i],h=U*.158*$('size').value/100,w=h*el.width/el.height
- if(!spin){x=clamp(x,w/2,W-w/2);y=clamp(y,h,H)}y-=h/2
- if(renderer){let m=meshes[i];m.visible=true;m.scale.set(w,h,1);m.position.set(x,H-y,angle*90);m.rotation.set(angle*.52,angle*.83+spin*.46,spin-angle*.3)}
- else{c.save();c.translate(x,y);c.rotate(angle*.3-spin);c.drawImage(el,-w/2,-h/2,w,h);c.restore()}
+ if(!spin){x=clamp(x,w/2,W-w/2);y=clamp(y,h,H)}y-=h/2;w*=zoom;h*=zoom
+ if(renderer){let m=meshes[i];m.visible=true;m.material.opacity=opacity;m.scale.set(w,h,1);m.position.set(x,H-y,angle*90);m.rotation.set(angle*.52,angle*.83+spin*.46,spin-angle*.3)}
+ else{c.save();c.globalAlpha=opacity;c.translate(x,y);c.rotate(angle*.3-spin);c.drawImage(el,-w/2,-h/2,w,h);c.restore()}
 }
 function sunset(){
  let a=sky.getContext('2d');a.save();a.scale(W/1280,H/720)
@@ -106,7 +106,12 @@ function character(t){
  })
  person={seen:t}
 }
-let exit6=null,armed={},audioCtx
+let exit6=null,motion=null,audioCtx
+function mirror(){return mode!=='demo'&&$(mode+'Mirror').checked}
+function screenX(x){return mirror()?W-x:x}
+for(let src of ['cam','file'])$(src+'Mirror').onchange=()=>{
+ if(mode===src){resetTracks();frameId=-1}
+}
 function unlock(){
  if(!$('fx').checked)return
  try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch{}
@@ -128,38 +133,55 @@ function swoosh(){
  let filter=a.createBiquadFilter(),vol=a.createGain(),pan=a.createStereoPanner()
  filter.type='bandpass';filter.frequency.setValueAtTime(4300,t);filter.frequency.exponentialRampToValueAtTime(380,t+.74)
  vol.gain.setValueAtTime(0,t);vol.gain.linearRampToValueAtTime(.31,t+.14);vol.gain.exponentialRampToValueAtTime(.001,t+.74)
- pan.pan.setValueAtTime(-.35,t);pan.pan.linearRampToValueAtTime(.9,t+.71)
+ pan.pan.setValueAtTime(-.35,t);pan.pan.linearRampToValueAtTime(exit6.dx*.9,t+.71)
  src.connect(filter).connect(vol).connect(pan).connect(a.destination);src.start(t)
 }
 function restore(){
- exit6=null;armed={};$('flick').textContent=mode==='demo'?'试弹 6 ↗':'弹指提示'
+ exit6=null;motion=null;$('flick').textContent=mode==='demo'?'侧飞 ↗':'手势提示'
+ $('front').hidden=mode!=='demo'
  if(hands[0])hands[0].flight=null
 }
-function eject(t){
+function eject(t,dx=0,dy=0){
  let p=hands[0]
  if(exit6||!p||!(t-p.seen<360))return
- exit6={x:p.x,y:clamp(p.y-p.scale*$('gap').value,U*.158*$('size').value/100,H),t}
- p.flight=null;armed={};$('flick').textContent='找回 6';swoosh()
+ let norm=Math.hypot(dx,dy),h=U*.158*$('size').value/100
+ if(norm){dx/=norm;dy/=norm}
+ let x=clamp(p.x,h*.4,W-h*.4),y=clamp(p.y-p.scale*$('gap').value,h,H)
+ let distance=Math.min(dx?(dx>0?W-x:x)/Math.abs(dx):Infinity,dy?(dy>0?H-y:y)/Math.abs(dy):Infinity)+h*1.6
+ exit6={x,y,t,dx,dy,front:!norm,distance:norm?distance:0,duration:norm?clamp(340+distance/U*290,440,890):850}
+ p.flight=null;motion=null;$('flick').textContent='找回 6';swoosh()
 }
 $('flick').onclick=()=>{
  if(exit6)restore()
- else if(mode==='demo')eject(performance.now())
- else note('请用画面左侧的手扣指后弹开，或切换到演示试弹。')
+ else if(mode==='demo')eject(performance.now(),1,-.38)
+ else note('画面左侧快速挥手，或五指分开、掌心正对镜头短暂停留。')
 }
-function finger(p,t){
- if(exit6||!$('throwing').checked){armed={};return}
- let l=p.l,d=(i,j)=>Math.hypot((l[i].x-l[j].x)*W,(l[i].y-l[j].y)*H)
- let unit=Math.max(d(5,17),d(0,9)*.72,12)
- for(let i of [8,12]){
- let gap=d(i,4)/unit,reach=d(i,i-3)/unit,rad=d(i,0)/unit,last=armed[i]
- if(last&&last.key===p.k&&t-last.t<360&&gap>.56&&reach>.59&&
- (reach-last.reach>.24||rad-last.rad>.34)&&
- (gap-last.gap)*1000/Math.max(t-last.t,15)>1.65){
- eject(t);return
- }
- if(gap<.32)armed[i]={key:p.k,t,gap,reach,rad}
- else if(last&&t-last.t>=360)delete armed[i]
- }
+$('front').onclick=()=>{restore();eject(performance.now())}
+// Use the unreflected anatomical landmarks for the palm normal.
+function openPalm(l,k){
+ let d=(i,j)=>Math.hypot((l[i].x-l[j].x)*W,(l[i].y-l[j].y)*H)
+ let v=i=>[(l[i].x-l[0].x)*W,(l[i].y-l[0].y)*H,((l[i].z||0)-(l[0].z||0))*W]
+ let [a,b,c]=v(5),[x,y,z]=v(17),nz=a*y-b*x,normal=Math.hypot(b*z-c*y,c*x-a*z,nz)
+ if(!normal||(k?nz:-nz)/normal<.63)return false
+ let width=Math.max(d(5,17),.7*d(0,9),10)
+ return [8,12,16,20].every(i=>d(i,0)>d(i-2,0)+width*.23&&d(i,i-3)>.52*width)
+ &&d(4,5)>.55*width&&d(4,8)>.58*width&&d(4,0)>d(3,0)
+ &&[8,12,16].every(i=>d(i,i+4)>.31*width)
+}
+function gesture(p,t){
+ if(exit6||!$('throwing').checked){motion=null;return}
+ let previous=motion,stamp=mode==='file'?lastFrame*1000:t
+ let dt=previous?(stamp-previous.stamp)/1000:0
+ let same=previous&&previous.key===p.k&&dt>0&&dt<.32
+ let palm=openPalm(p.l,p.k)
+ motion={x:p.x,y:p.y,key:p.k,stamp,speed:0,open:palm?(same?previous.open??stamp:stamp):null}
+ if(!same){return}
+ if(palm&&stamp-motion.open>=115){eject(t);return}
+ let dx=p.x-previous.x,dy=p.y-previous.y,len=Math.hypot(dx,dy)
+ let speed=len/U/Math.max(.025,dt)
+ motion.speed=speed
+ if(speed>1.06&&speed<7&&len>.031*U&&len<.43*U&&(speed-previous.speed)/dt>4.6)eject(t,dx,dy)
+
 }
 function launch(p,t,power){
  if(!$('throwing').checked||p.flight||(p===hands[0]&&exit6))return
@@ -168,7 +190,7 @@ function launch(p,t,power){
 function track(p,x,y,scale,t,key,cy){
  let dt=(t-p.seen)/1000,fresh=!(dt>0&&dt<.32)||p.key!==key||Math.abs(p.x-x)>.33*W
  let speed=fresh?0:(p.cy-cy)/U/dt
- if(!fresh&&speed>.87&&(speed-p.speed)/dt>4.2&&speed<6&&p.cy-cy>U*.023&&t>(p.cool||0)){launch(p,t,speed);p.cool=t+1000}
+ if(p===hands[1]&&!fresh&&speed>.87&&(speed-p.speed)/dt>4.2&&speed<6&&p.cy-cy>U*.023&&t>(p.cool||0)){launch(p,t,speed);p.cool=t+1000}
  let a=fresh?1:clamp(dt*18,.53,1)
  Object.assign(p,{x:fresh?x:p.x+(x-p.x)*a,y:fresh?y:p.y+(y-p.y)*a,scale,seen:t,key,cy,speed})
 }
@@ -180,18 +202,18 @@ function detect(r){
  if(!l)return null
  let x=0,y=0;for(let j of [0,5,9,13,17]){x+=l[j].x*W/5;y+=l[j].y*H/5}
  let scale=clamp(Math.hypot((l[5].x-l[17].x)*W,(l[5].y-l[17].y)*H)/7.5,U*.005,U*.04)
- return {l,x,y,top:Math.min(...l.map(p=>p.y))*H,scale,k}
+ return {l,x:screenX(x),y,top:Math.min(...l.map(p=>p.y))*H,scale,k}
  }).filter(Boolean).sort((a,b)=>a.x-b.x)
  let center=W/2
  if(pose){
- let a=pose[11],b=pose[12];center=(a.x+b.x)*W/2
+ let a=pose[11],b=pose[12];center=screenX((a.x+b.x)*W/2)
  person={seen:t}
  }
  arr.forEach((p,i)=>{
  let side=arr.length===2?i:+(p.x>=center)
  if(arr.length===1&&hands[1-side].key===p.k)hands[1-side].seen=-999
  track(hands[side],p.x,p.top,p.scale,t,p.k,p.y)
- if(!side)finger(p,t)
+ if(!side)gesture(p,t)
  })
  statusText(pose||arr.length?'已识别 '+arr.length+' 只手':'等待人物入镜')
 }
@@ -222,7 +244,10 @@ function composite(){
 function draw(t){
  requestAnimationFrame(draw)
  if(mode!=='demo'&&v.readyState<2)return
+ c.save()
+ if(mirror()){c.translate(W,0);c.scale(-1,1)}
  composite()
+ c.restore()
  if(mode==='demo')character(t)
  else{infer();if(mode==='file')$('seek').value=v.currentTime}
  meshes.forEach(m=>m.visible=false)
@@ -231,11 +256,15 @@ function draw(t){
  if(live(person))show(0,W*.173,H*.765)
  hands.forEach((p,i)=>{
  if(!i&&exit6){
- let u=clamp((now-exit6.t)/760,0,1)
+ let f=exit6,u=clamp((now-f.t)/f.duration,0,1)
  if(u<1){
- let x=exit6.x+(W+U*.25-exit6.x)*(.65*u+.35*u*u)
- let y=exit6.y-U*(1.14*u-.99*u*u)
- show(1,x,y,Math.sin(u*Math.PI),-u*Math.PI*5)
+ if(f.front){
+ let q=u*u,zoom=1/(1-.946*q)
+ show(1,f.x+(W/2-f.x)*q,f.y+(H/2-f.y)*q,Math.sin(2*Math.PI*u),-Math.PI*4*u,zoom,clamp((1-u)*4,0,1))
+ }else{
+ let r=f.distance*(.68*u+.32*u*u)
+ show(1,f.x+r*f.dx,f.y+r*f.dy,Math.sin(u*Math.PI),(f.dx<0?1:-1)*u*Math.PI*5)
+ }
  }else if(mode!=='demo'&&!live(p))restore()
  return
  }
@@ -265,10 +294,10 @@ $('load').onclick=async()=>{
  finally{busy=false;$('load').disabled=false}
 }
 function demo(){
- stop();mode='demo';restore();$('load').hidden=!!model;resize(1280,720);statusText('互动演示');$('hint').textContent='点击 6 或 7 试抛，也可以拖动小手'
+ stop();mode='demo';restore();$('load').hidden=!!model;resize(1280,720);statusText('互动演示');$('hint').textContent='快速拖动左手试飞，点击右手试抛'
 }
 async function start(file){
- stop();$('load').hidden=true;let id=epoch;mode=file?'file':'cam';$('flick').textContent='弹指提示';statusText('准备画面…')
+ stop();$('load').hidden=true;let id=epoch;mode=file?'file':'cam';restore();statusText('准备画面…')
  try{
  if(file){url=URL.createObjectURL(file);v.src=url}
  else{let stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false})
@@ -277,7 +306,7 @@ async function start(file){
  await v.play();if(id!==epoch)return
  resize(v.videoWidth,v.videoHeight)
  if(file){v.pause();$('seek').max=v.duration;$('playbar').hidden=false}
- $('hint').textContent='请让肩膀和手掌同时入镜，快速上抬试抛'
+ $('hint').textContent='左侧挥手或亮掌弹飞 6，右侧抬手抛接 7'
  }catch{if(id===epoch){demo();note(file?'无法播放，请换用 H.264 MP4 视频。':'无法开启摄像头，请检查设备及网站权限。')}return}
  statusText('加载识别模型…');note('首次加载需要联网，视频和摄像头画面不会上传。')
  try{await (loading??=prepare());if(id!==epoch)return
@@ -304,7 +333,7 @@ for(let color of ['#ffcf72','#fffaf0','#ff8eab','#bfadff','#83c6ff','#77e5c4','#
  let b=document.createElement('button');b.style.background=color;b.title=color;b.onclick=()=>{$('color').value=color;style()};$('colors').append(b)
 }
 for(let id of ['color','font','gap','size'])$(id).oninput=style
-$('reset').onclick=()=>{$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;restore();$('fx').checked=true;$('throwing').checked=true;background(0);style()}
+$('reset').onclick=()=>{$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;$('camMirror').checked=$('fileMirror').checked=false;resetTracks();frameId=-1;$('fx').checked=true;$('throwing').checked=true;background(0);style()}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.()
 $('snap').onclick=()=>{let a=document.createElement('a');a.download='Palm-2027.png';a.href=canvas.toDataURL();a.click()}
 function point(e){let r=canvas.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return [(e.clientX-r.x-r.width/2)/s+W/2,(e.clientY-r.y-r.height/2)/s+H/2]}
@@ -318,7 +347,9 @@ canvas.onpointermove=e=>{
  if(drag<0)return
  let [x,y]=point(e),p=hands[drag];p.x=clamp(press.px+x-press.x,drag?800:90,drag?1190:660);p.y=clamp(press.py+y-press.y,160,630)
 }
-canvas.onpointerup=e=>{if(drag>=0){let p=hands[drag],t=performance.now();if(t-press.t<280||press.py-p.y>50)launch(p,t,1.8);drag=-1}}
+canvas.onpointerup=e=>{if(drag>=0){let p=hands[drag],t=performance.now();let dx=p.x-press.px,dy=p.y-press.py
+ if(drag===0&&$('throwing').checked&&Math.hypot(dx,dy)>Math.max(35,(t-press.t)*.45))eject(t,dx,dy)
+ else if(drag===1&&(t-press.t<280||press.py-p.y>50))launch(p,t,1.8);drag=-1}}
 canvas.onpointercancel=()=>drag=-1
 window.addEventListener('pagehide',stop)
 demo();style();init3();requestAnimationFrame(draw)
