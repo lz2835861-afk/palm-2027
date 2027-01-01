@@ -6,12 +6,37 @@
 header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:30px 0}strong{font-size:21px}small,#status,footer{color:#a7a8b7;font-size:13px}b{color:var(--a)}em{font:bold italic 24px Arial;color:var(--a);margin-right:12px}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:20px}section,aside{border:1px solid var(--line);border-radius:22px;background:#1a1b23;overflow:hidden}section{display:flex;flex-direction:column}aside{padding:22px}h2{font-size:16px;margin:0}button,select{font:inherit;color:inherit;border:1px solid #41424f;border-radius:11px;background:#292a34;cursor:pointer;padding:9px 14px}button:hover,select:hover{border-color:var(--a)}button:active{transform:scale(.97)}.primary,.active{background:var(--a);color:#20190d;font-weight:bold;border-color:transparent}.bare{background:none;border:none;color:#b7b7c7;padding:5px}#stage{flex:1;display:grid;place-items:center;background:#08090c;min-height:300px;position:relative}canvas{display:block;width:100%;max-height:72vh;object-fit:contain;touch-action:none}#stage:fullscreen canvas{height:100vh;max-height:none}.bar{padding:15px 18px;flex-wrap:wrap}.rule{border-top:1px solid var(--line);margin:19px 0}label.row{margin:15px 0 5px}input{accent-color:var(--a);cursor:pointer}input[type=range]{width:100%;margin:7px 0;height:5px}input[type=color]{width:44px;height:31px;background:none;padding:0;border:none}select{width:65%;padding:7px}#colors{display:flex;gap:11px;margin-top:10px}#colors button{width:25px;height:25px;border-radius:100%;padding:0;border:2px solid #ffffff30}#colors button:hover{outline:2px solid white}.tabs{display:flex;gap:5px;margin:14px 0 8px}.tabs button{flex:1;padding:7px 2px}footer{padding:20px 4px;flex-wrap:wrap}[hidden]{display:none!important}#seek{flex:1;min-width:55px}#notice{color:var(--a)}@media(max-width:850px){main{grid-template-columns:1fr}header{padding:16px 0}header small{display:none}#stage{min-height:0}.bar{padding:12px}button{padding:8px 10px}aside{padding:18px}}
 #screen{cursor:grab}#screen:active{cursor:grabbing}#ratio,#fit{width:auto}#rec{background:#ffbad1;color:#291525;font-weight:bold}#save{color:var(--a)}#clip{display:block;max-height:45vh;width:100%;background:black}#recbar{border-top:1px solid var(--line);justify-content:flex-start}#recbar small{flex-basis:100%}#flick:disabled{color:var(--a);cursor:default}#recbar select{max-width:45%}#guide{position:absolute;border:2px dashed #ffda88;pointer-events:none;box-shadow:0 0 0 3000px #0007}#stage{overflow:hidden}
 </style>
-<header><strong>6767掌上跨年</strong><small>2026　→　2027　 /　 手势互动影像</small></header>
+<div id="welcome">
+<div id="land"></div><div class="headline"><div>✦　2026　 /　2027　✦</div><h1>6767掌上跨年</h1></div>
+<div class="dock"><div class="actions"><button id="passL">左抛 ↗</button><button id="both">双手互换</button><button id="passR">↖ 右抛</button></div>
+<nav><button id="live">开启摄像头</button><button id="movie">导入视频</button><button id="studio">进入工作台</button></nav>
+<a href="./classic.html">返回经典版</a></div></div>
+<style>
+html,body{margin-block:0}html{background:#101117}body{margin-inline:auto;min-width:0}main,section,aside,.row,.bar,.bar>*{min-width:0}main{grid-template-columns:minmax(0,1fr) minmax(285px,305px)}
+.bar>.row,#passes{flex-wrap:wrap}.bar>.row{justify-content:flex-start}#stage{grid-template-columns:minmax(0,1fr)}#screen{min-width:0;max-width:100%;display:block}
+#passes{padding:10px 14px;justify-content:center}#passes button{font-size:13px;padding:7px 10px}header a,header button{color:#ffda88;font-size:13px}
+#welcome{position:fixed;inset:0;z-index:5;background:#78beff;color:white;isolation:isolate;overflow:hidden;text-align:center}
+body:has(#welcome:not([hidden])){overflow:hidden}
+#land,#land #stage,#land #screen{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;border:0;padding:0;margin:0;object-fit:fill}
+.headline,.dock{position:absolute;left:0;right:0;pointer-events:none}
+.headline{top:max(env(safe-area-inset-top),3dvh);text-shadow:0 3px 10px #13539599;font:bold clamp(10px,1.6vmin,16px) system-ui;letter-spacing:.14em;color:#fff9cf}
+h1{font:900 clamp(23px,min(8vw,6dvh),70px)/1.15 KaiTi,STKaiti,serif;margin:.08em 0;letter-spacing:.045em}
+.dock{bottom:max(1.6dvh,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:clamp(4px,1.25dvh,14px)}
+.dock>*{pointer-events:auto}.dock nav,.actions{display:flex;align-items:center;gap:6px;max-width:96vw}
+.dock nav{border-radius:50px;background:#fffef1ef;box-shadow:0 6px 28px #17423036;padding:5px}
+.dock button{font-weight:700;font-size:clamp(12px,3.2vw,16px);border:none;color:#224d44;padding:clamp(7px,1.5dvh,16px) clamp(8px,3.4vw,27px);border-radius:40px;background:transparent;white-space:nowrap}
+.dock button:hover{filter:brightness(.94);transform:translateY(-2px)}
+.actions button{background:#fffadd;box-shadow:0 4px 13px #2949262e}
+#both{background:#ffda76;color:#714017}#live{background:#126e61;color:white}
+.dock a{color:white;font-size:13px;text-shadow:0 1px 4px #173627}
+@media(max-width:850px){main{grid-template-columns:minmax(0,1fr)}body{width:100%;padding:0 max(8px,env(safe-area-inset-left)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-right))}header{padding:12px 4px;flex-wrap:wrap}strong{font-size:18px}#recbar select{min-width:0;max-width:100%;flex:1 1 115px}.bar{gap:6px}.row{gap:7px}.bar>.row{flex-wrap:wrap}aside{padding:14px}#stage{min-height:0}#screen{max-height:68dvh}#stage:fullscreen #screen{max-height:100dvh}.dock button{padding-inline:clamp(6px,2.6vw,20px)}}
+@media(max-height:520px){.headline>div{display:none}.dock{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;bottom:2dvh}.dock button{font-size:12px;padding:6px 9px}.dock a{font-size:11px}.dock nav{padding:3px}.headline{top:2dvh}}
+</style><header><strong>6767掌上跨年</strong><div class="row"><button class="bare" id="back">封面</button><a href="./classic.html">经典版</a></div></header>
 <main><section>
 <div class="row bar"><div class="row"><button class="primary" id="cam">开启摄像头</button><button id="upload">↑　导入视频</button><button class="bare" id="demo">演示</button></div><span id="status" role="status">●　互动演示</span></div>
-<div id="stage"><canvas id="screen" width="1280" height="720"></canvas><div id="guide" hidden></div></div>
-<div class="row bar" id="playbar" hidden><button id="play">暂停</button><input id="seek" aria-label="进度" type="range" step=".01" min="0" value="0"><button id="sound">开启原声</button></div>
-<div class="row bar"><small id="hint">拖动左手体验跟随，点击右手试抛</small><div class="row"><button id="load">预加载识别</button><button id="snap">保存照片</button><button id="full">⛶　全屏</button></div></div>
+<div id="mount" hidden></div><div id="stage"><canvas id="screen" width="1280" height="720"></canvas><div id="guide" hidden></div></div>
+<div class="row" id="passes"><button id="toR">左抛右接</button><button id="exchange">双手互换</button><button id="toL">右抛左接</button><button id="separate">归位</button></div><div class="row bar" id="playbar" hidden><button id="play">暂停</button><input id="seek" aria-label="进度" type="range" step=".01" min="0" value="0"><button id="sound">开启原声</button></div>
+<div class="row bar"><small id="hint">点击数字试抛，拖动可调整位置</small><div class="row"><button id="load">预加载识别</button><button id="snap">保存照片</button><button id="full">⛶　全屏</button></div></div>
 <div class="row bar" id="recbar"><select aria-label="录制方向" id="ratio"><option value="wide">横屏 16:9</option><option value="tall">竖屏 9:16</option></select>
 <select aria-label="画面适配" id="fit"><option value="contain">完整画面</option><option value="cover">居中裁切</option></select>
 <button id="rec">● 开始录制</button><b id="timer"></b>
@@ -26,11 +51,11 @@ header,.row,footer{display:flex;align-items:center;justify-content:space-between
 <div class="row" style="margin-top:12px"><small>直接拖动数字调整位置</small><button id="home" class="bare">位置复原</button></div>
 <div class="rule"></div><div class="row"><h2>手势抛接</h2><input aria-label="手势抛接" type="checkbox" checked id="throwing"></div>
 <div class="row" style="margin:12px 0"><button id="flick" disabled>等待亮掌</button><label>音效 <input id="fx" type="checkbox" checked></label></div>
-<small>画面左侧的手五指张开，掌心正对镜头，6 才会向前翻滚放大并消失。收手再入镜可找回。</small>
+<label class="row">抛接灵敏度<output id="sense">120%</output></label><input type="range" id="sensitivity" aria-label="抛接灵敏度" min="60" max="190" value="120"><small>向另一只手斜上抛，双手同时抛可互换。托 6 的手五指张开，掌心正对镜头，6 才会向前翻滚放大并消失。收手再入镜可找回。</small>
 <label class="row">掌上间距<b id="cm"></b></label><input aria-label="掌上间距" id="gap" type="range" min="0" max="6" step=".5" value="2">
 <div class="rule"></div><h2>背景</h2><div class="tabs" id="tabs"><button class="active">原画</button><button>模糊</button><button>自定义</button></div>
 <small>自定义可选择本地背景图片</small></aside></main>
-<footer><span id="notice">左侧亮掌弹飞 6，右侧抬手抛接 7。镜像只改变影像，数字保持正向。</span><span>影像仅在本机处理</span></footer>
+<footer><span id="notice">两手同时入镜，向对侧斜上抛。镜像只改变影像，数字保持正向。</span><span>影像仅在本机处理</span></footer>
 <input hidden type="file" accept="video/*" id="file"><input hidden type="file" accept="image/*" id="photo"><video hidden muted playsinline loop id="video"></video>
 <script>
 const $=id=>document.getElementById(id), v=$('video'), canvas=$('screen'), c=canvas.getContext('2d'), make=()=>document.createElement('canvas'), mask=make(), sky=make(), fg=make(), probe=make(), clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
@@ -62,7 +87,7 @@ function style(){
 function resize(w,h){
  W=canvas.width=w;H=canvas.height=h;U=Math.min(H,W*.85)
  for(let el of [mask,sky,fg]){el.width=W;el.height=H}
- probe.width=Math.min(W,768);probe.height=Math.round(H*probe.width/W)
+ probe.width=Math.round(Math.min(W,800,800*W/H));probe.height=Math.round(H*probe.width/W)
  if(renderer){renderer.setSize(W,H,false);camera=new THREE.OrthographicCamera(0,W,H,0,1,3000);camera.position.z=1500}
  sunset()
 }
@@ -75,7 +100,7 @@ async function init3(){
 }
 let offsets=[[0,0],[0,0],[0,0]],boxes=[],moving=null
 function position(i,x,y){
- let h=U*.158*$('size').value/100,w=h*tiles[i].width/tiles[i].height
+ let h=(mode==="demo"?Math.min(W/820,H/900)*117:U*.158)*$('size').value/100,w=h*tiles[i].width/tiles[i].height
  return {x:clamp(x+offsets[i][0]*W,w/2,W-w/2),y:clamp(y+offsets[i][1]*H,h,H),w,h,ax:x,ay:y}
 }
 function show(i,x,y,angle=0,spin=0,zoom=1,opacity=1){
@@ -86,38 +111,102 @@ function show(i,x,y,angle=0,spin=0,zoom=1,opacity=1){
  else{c.save();c.globalAlpha=opacity;c.translate(x,y);c.rotate(angle*.3-spin);c.drawImage(el,-w/2,-h/2,w,h);c.restore()}
 }
 function sunset(){
- let a=sky.getContext('2d');a.save();a.scale(W/1280,H/720)
- let g=a.createLinearGradient(0,0,0,720)
- ;['#292454','#74558a','#e88989','#ffc283','#804b75','#242344'].forEach((s,i)=>g.addColorStop([0,.23,.44,.61,.66,1][i],s))
- a.fillStyle=g;a.fillRect(0,0,1280,720)
- for(let i=1;i<95;i++){a.fillStyle='#fff9';a.fillRect(i*941%1280,i*i*17%260,i%3+1,2)}
- a.shadowColor='#ffbd59';a.shadowBlur=65;a.fillStyle='#fff2b2';a.beginPath();a.arc(280,357,74,0,7);a.fill();a.shadowBlur=0
- for(let j=0;j<3;j++){a.fillStyle=['#a35372','#67416a','#382e55'][j];a.beginPath();a.moveTo(0,447+j*6)
- for(let i=0;i<=1280;i+=8)a.lineTo(i,443+j*8-(Math.abs(i-280)*.14+48-j*12)*(1+.28*Math.cos(i*.026+j*4)+.12*Math.sin(i*.063)+.036*Math.cos(i)))
- a.lineTo(1280,447+j*6);a.fill()}
- for(let i=0;i<430;i++){a.fillStyle=i%2?'#ffc28d99':'#ffbbbe30';a.fillRect(i%2?280+Math.sin(i*45)*(i%173)-30:i*71%1280,460+i*37%260,6+i%58,1+i%3)}
- a.restore()
+ let a=sky.getContext('2d'),seed=81,r=()=>((seed=seed*16807%2147483647)/2147483647)
+ let g=a.createLinearGradient(0,0,0,H)
+ ;[[0,'#367ee4'],[.5,'#9edfff'],[.66,'#fffaca'],[.68,'#c4e275'],[.84,'#82bd43'],[1,'#367246']].forEach(([v,s])=>g.addColorStop(v,s))
+ a.fillStyle=g;a.fillRect(0,0,W,H)
+ function dot(x,y,w,h,color){a.beginPath();a.ellipse(x,y,w,h,0,0,7);a.fillStyle=color;a.fill()}
+ for(let i=0;i<7;i++){
+ let x=r()*W,y=H*(.2+r()*.25)
+ for(let j=0;j<16;j++)dot(x+U*(r()-.5)*.22,y-r()*U*.034,U*.064,U*.028,'#ffffff4a')
+ }
+ for(let i=0;i<95;i++)dot(r()*W,H*.665,U*.105,U*(.04+r()*.116),'hsl('+ (155+r()*30)+' 37% '+(60+r()*17)+'%)')
+ dot(W*.29,H*.775,W*.93,H*.142,'#afe16c')
+ dot(W*.84,H*.91,W*1.05,H*.23,'#88c653')
+ function tree(x,y,k){
+ dot(x,y,k*.91,k*.12,'#305d4825')
+ a.fillStyle='#84533b';a.fillRect(x-k*.105,y-1.54*k,k*.21,1.54*k)
+ for(let j=0;j<92;j++){
+ let u=r()*2-1,v=r()*2-1;if(u*u+v*v>1)continue
+ dot(x+u*k*.78,y-k*1.72+v*k*.8,k*.27,k*.29,'hsl('+(89+25*r())+' 52% '+(39-v*17+r()*9)+'%)')
+ }
+ }
+ for(let j=0;j<22;j++){let x=r()*W;if(Math.abs(x-W/2)>U*.34)tree(x,H*(.64+r()*.047),U*(.025+.073*r()))}
+ for(let sign of [-1,1]){
+ let x=sign<0?0:W
+ tree(x+sign*U*.05,H*.7,U*.31)
+ for(let j=0;j<160;j++){let f=r(),xx=x-sign*U*f*.4,yy=U*(r()*.31-f*.21)
+ dot(xx,yy,U*.037,U*.026,'hsl('+(82+40*r())+' 57% '+(29+r()*35)+'%)')}
+ }
+ for(let j=0;j<1900;j++){let x=r()*W,y=H*(.69+r()*.31);dot(x,y,U*.003,U*.0018,j%3?'#fffbc456':'#41762738')
+ if(j%38===0){for(let i=0;i<5;i++)dot(x+Math.sin(i*1.257)*U*.006,y+Math.cos(i*1.257)*U*.006,U*.004,U*.004,'#fffde8');dot(x,y,U*.003,U*.003,'#ffba32')}}
+ let shade=a.createLinearGradient(0,H*.74,0,H);shade.addColorStop(0,'#14432500');shade.addColorStop(1,'#103e39ac');a.fillStyle=shade;a.fillRect(0,H*.74,W,H*.26)
 }
 function oval(x,y,w,h,colors){
  let g=c.createRadialGradient(x-w*.38,y-h*.65,0,x,y,Math.max(w,h)*1.14)
  colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s));c.fillStyle=g;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()
 }
 let hands=[],person,drag=-1,press,clock=0
-function resetTracks(){restore();hands=[{},{}];person=null;masked=false;lastFrame=-1}
+function resetTracks(){resetPass();restore();hands=[{},{}];person=null;masked=false;lastFrame=-1}
 function character(t){
- let x=W*.611,y=H*.589+7*Math.sin(t*.002),cream=['#fffce0','#ffe494','#e78b49']
- oval(x,y+276,217,267,cream);oval(x,y,178,163,cream)
- for(let k of [-1,1]){
- oval(x+k*87,y+36,30,15,['#ff977c','#ffd589'])
- oval(x+k*70,y-6,18,Math.sin(t*.002)>.995?3:25,['#67403a','#241824'])
- if(Math.sin(t*.002)<=.995)oval(x+k*70-4,y-16,5,6,['white','#fff6eb'])
- }
- c.lineWidth=7;c.lineCap='round';c.strokeStyle='#50272b';c.beginPath();c.arc(x,y+11,22,.37,Math.PI-.37);c.stroke()
+ let k=Math.min(W/820,H/900),x=W/2,y=H*.485+4*k*Math.sin(t*.003),cream=['#fffce0','#ffdd78','#db8134']
+ c.save();c.translate(x,y);c.scale(k,k)
+ oval(0,181,159,19,['#28491877','#28491800'])
+ for(let sign of [-1,1])oval(62*sign,158,50,26,cream)
+ oval(0,38,119,130,cream);oval(0,72,86,81,['#fffceb','#ffefc4'])
  hands.forEach((p,i)=>{
- if(drag!==i){p.x=i?1100:465;p.y=(i?536:463)+16*Math.sin(t*.002+i*3)}
- p.scale=12;p.seen=t;oval(p.x,p.y+47,86,47,cream)
+ let sign=i?1:-1
+ if(drag!==i){p.x=x+sign*262*k;p.y=y+3*k+15*k*Math.sin(t*.002+i*3)}
+ let X=(p.x-x)/k,Y=(p.y-y)/k
+ c.lineWidth=43;c.lineCap='round';c.strokeStyle='#f4af45';c.beginPath();c.moveTo(sign*92,36);c.quadraticCurveTo(sign*176,138,X,Y+19);c.stroke()
+ p.scale=6*k;p.seen=t;oval(X,Y+18,58,22,cream)
  })
- person={seen:t}
+ oval(0,-42,128,110,cream)
+ for(let sign of [-1,1]){
+ oval(sign*75,-29,21,11,['#ff927a','#ffd382'])
+ oval(sign*51,-50,12,Math.sin(t*.002)>.99?2:17,['#633624','#221828'])
+ if(Math.sin(t*.002)<=.99)oval(sign*51-3,-56,4,4,['white','#fff'])
+ }
+ c.strokeStyle='#582f25';c.lineWidth=5;c.beginPath();c.arc(0,-39,16,.35,Math.PI-.35);c.stroke()
+ c.restore();person={seen:t}
+}
+let owner=[0,1],flights=[null,null],lastToss=[-1e4,-1e4],bound=false
+function resetPass(){owner=[0,1];flights=[null,null];lastToss=[-1e4,-1e4];bound=false}
+function order(){return hands[0].x>hands[1].x?[1,0]:[0,1]}
+function toss(from,t,swap=false,self=false){
+ if(!Number.isFinite(hands[from]?.x)||t-hands[from].seen>420)return
+ let to=1-from
+ if(!Number.isFinite(hands[to].x)||t-hands[to].seen>420)self=true
+ let candidates=[0,1].filter(i=>!flights[i]&&(!exit6||i===1))
+ if(!swap||self)candidates=candidates.filter(i=>owner[i]===from).sort((a,b)=>+(a===from)-+(b===from)).slice(0,1)
+ if(swap&&flights.some(Boolean))return
+ if(swap&&!self&&owner[0]===owner[1])candidates=[owner[0]===0?1:0].filter(i=>!flights[i]&&(!exit6||i===1))
+ for(let i of candidates){
+ let src=owner[i],p=hands[src],dst=self?src:1-src
+ flights[i]={start:t,src,dst,x:p.x,y:p.y,duration:self?580:710,lift:U*(self?.21:i?.21:.33)}
+ lastToss[src]=t
+ }
+}
+function pass(which){
+ let t=performance.now(),s=order()
+ if(hands.some(p=>!Number.isFinite(p.seen)||t-p.seen>420))return note('请让两只手同时入镜')
+ toss(s[which===1?1:0],t,which===2)
+}
+for(let [id,i] of Object.entries({passL:0,passR:1,both:2,toR:0,toL:1,exchange:2}))$(id).onclick=()=>pass(i)
+$('separate').onclick=()=>{resetPass();restore()}
+function detectThrow(i,p,t){
+ let h=hands[i],dt=(t-h.seen)/1000
+ let ok=h.key===p.k&&dt>.008&&dt<.36
+ let vy=ok?(h.cy-p.y)/U/dt:0,vx=ok?(p.x-h.raw)/U/dt:0
+ let sensitivity=+$('sensitivity').value/100
+ let across=hands[1-i],toward=vx*Math.sign(across.x-p.x)
+ if(ok&&$('throwing').checked&&t-lastToss[i]>530&&Math.hypot(vx,vy)<5.8&&
+ (vy>.81/sensitivity||toward>.66/sensitivity&&vy>.23/sensitivity)&&
+ (h.cy-p.y)>U*.012&&(vy-(h.vy||0))/dt>1.35/sensitivity){
+ let self=!(toward>.20/sensitivity||vy>1.26/sensitivity)
+ toss(i,t,false,self)
+ }
+ h.vy=vy;h.raw=p.x
 }
 let exit6=null,motion=null,audioCtx
 function mirror(){return mode!=='demo'&&$(mode+'Mirror').checked}
@@ -153,7 +242,7 @@ function restore(){
  if(hands[0])hands[0].flight=null
 }
 function eject(t){
- let p=hands[0]
+ let p=hands[owner[0]]
  if(exit6||!p||!(t-p.seen<360))return
  let {x,y}=position(1,p.x,p.y-p.scale*$('gap').value+.035*U*.158)
  exit6={x,y,t,duration:850}
@@ -186,15 +275,10 @@ function gesture(p,t){
  motion.stamp=stamp
  if(stamp-motion.start>=100)eject(t)
 }
-function launch(p,t,power){
- if(!$('throwing').checked||p.flight||(p===hands[0]&&exit6))return
- p.flight={start:t,x:p.x,y:p.y,duration:clamp(520+power*95,580,910),lift:U*clamp(.14+power*.08,.2,.45)}
-}
 function track(p,x,y,scale,t,key,cy){
  let dt=(t-p.seen)/1000,fresh=!(dt>0&&dt<.32)||p.key!==key||Math.abs(p.x-x)>.33*W
  let speed=fresh?0:(p.cy-cy)/U/dt
- if(p===hands[1]&&!fresh&&speed>.87&&(speed-p.speed)/dt>4.2&&speed<6&&p.cy-cy>U*.023&&t>(p.cool||0)){launch(p,t,speed);p.cool=t+1000}
- let a=fresh?1:clamp(dt*18,.53,1)
+ let a=fresh?1:clamp(.52+Math.abs(speed)*.42+dt*2,.57,1)
  Object.assign(p,{x:fresh?x:p.x+(x-p.x)*a,y:fresh?y:p.y+(y-p.y)*a,scale,seen:t,key,cy,speed})
 }
 function detect(r){
@@ -212,14 +296,20 @@ function detect(r){
  let a=pose[11],b=pose[12];center=screenX((a.x+b.x)*W/2)
  person={seen:t}
  }
- palmHint='左侧手入镜'
- if(!arr.length||(arr.length===1&&arr[0].x>=center))motion=null
- arr.forEach((p,i)=>{
- let side=arr.length===2?i:+(p.x>=center)
- if(arr.length===1&&hands[1-side].key===p.k)hands[1-side].seen=-999
+ palmHint='托 6 的手入镜'
+ if(hands.every(p=>!p.seen||t-p.seen>1300)&&arr.length)resetPass()
+ if(!bound&&arr.length){
+ let initial=arr.length===2?0:+(arr[0].x>=center)
+ hands[initial].key=arr[0].k;hands[1-initial].key=1-arr[0].k;bound=true
+ }
+ let six=false
+ for(let p of arr){
+ let side=hands[0].key===p.k?0:1
+ detectThrow(side,p,t)
  track(hands[side],p.x,p.top,p.scale,t,p.k,p.y)
- if(!side)gesture(p,t)
- })
+ if(side===owner[0]&&!flights[0]){six=true;gesture(p,t)}
+ }
+ if(!six)motion=null
  if(!exit6)$('flick').textContent=palmHint
  statusText(pose||arr.length?'已识别 '+arr.length+' 只手':'等待人物入镜')
 }
@@ -228,7 +318,7 @@ let loading
 async function prepare(){
  if(!window.Holistic)await script(base+'holistic.js')
  let m=new Holistic({locateFile:f=>base+f})
- m.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:true,minDetectionConfidence:.5,minTrackingConfidence:.5})
+ m.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:true,minDetectionConfidence:.45,minTrackingConfidence:.43})
  m.onResults(detect);await m.initialize();model=m
 }
 async function infer(){
@@ -250,6 +340,7 @@ function composite(){
 function draw(t){
  requestAnimationFrame(draw)
  if(mode!=='demo'&&v.readyState<2)return
+ if(mode!=='demo'&&v.videoWidth&&(W!==v.videoWidth||H!==v.videoHeight)){resize(v.videoWidth,v.videoHeight);resetTracks()}
  c.save()
  if(mirror()){c.translate(W,0);c.scale(-1,1)}
  composite()
@@ -259,8 +350,13 @@ function draw(t){
  boxes=[];meshes.forEach(m=>m.visible=false)
  let now=mode==='file'&&v.paused?clock:t;clock=now
  let live=p=>p&&now-p.seen<360
- if(live(person))show(0,W*.173,H*.765)
- hands.forEach((p,i)=>{
+ if(live(person))mode==='demo'?show(0,W/2,H*.485-Math.min(W/820,H/900)*166):show(0,W*.173,H*.765)
+ for(let i=0;i<2;i++){
+ let f=flights[i]
+ if(f&&now-f.start>=f.duration){owner[i]=now-hands[f.dst].seen<480?f.dst:f.src;flights[i]=null}
+ }
+ owner.forEach((hand,i)=>{
+ let p=hands[hand]
  if(!i&&exit6){
  let f=exit6,u=clamp((now-f.t)/f.duration,0,1)
  if(u<1){
@@ -270,11 +366,18 @@ function draw(t){
  }else if(mode!=='demo'&&!live(p))restore()
  return
  }
- let u=p.flight?clamp((now-p.flight.start)/p.flight.duration,0,1):1
- if(u>=1)p.flight=null
- if(!live(p)&&!p.flight)return
+ let f=flights[i]
+ if(!live(p)&&!f)return
  let x=p.x,y=p.y,a=0
- if(p.flight){let f=p.flight;y=f.y+(y-f.y)*u-4*u*(1-u)*f.lift;x=f.x+(x-f.x)*u;a=Math.sin(u*Math.PI)*(i?1:-1)}
+ if(f){
+ let u=clamp((now-f.start)/f.duration,0,1),dest=hands[f.dst]
+ if(now-dest.seen>480)dest=p
+ x=f.x+(dest.x-f.x)*u;y=f.y+(dest.y-f.y)*u-4*u*(1-u)*f.lift
+ a=Math.sin(u*Math.PI)*(i?1:-1)
+ }else if(owner[0]===owner[1]&&!exit6&&!flights.some(Boolean)){
+ let gap=(mode==="demo"?Math.min(W/820,H/900)*51:U*.069)*$('size').value/100
+ x=clamp(x,2*gap,W-2*gap)+(i?gap:-gap)
+ }
  show(i+1,x,y-p.scale*$('gap').value+.035*U*.158,a)
  })
  if(renderer){renderer.render(scene,camera);c.drawImage(renderer.domElement,0,0)}
@@ -298,7 +401,7 @@ $('load').onclick=async()=>{
  finally{busy=false;$('load').disabled=false}
 }
 function demo(){
- stop();mode='demo';restore();$('load').hidden=!!model;resize(1280,720);statusText('互动演示');$('hint').textContent='拖动左手体验跟随，点击右手试抛'
+ stop();mode='demo';restore();$('load').hidden=!!model;resize(1280,720);statusText('互动演示');$('hint').textContent='点击数字试抛，拖动可调整位置'
 }
 async function start(file){
  stop();$('load').hidden=true;let id=epoch;mode=file?'file':'cam';restore();statusText('准备画面…')
@@ -310,11 +413,11 @@ async function start(file){
  await v.play();if(id!==epoch)return
  resize(v.videoWidth,v.videoHeight)
  if(file){v.pause();$('seek').max=v.duration;$('playbar').hidden=false}
- $('hint').textContent='左侧五指张开、掌心朝镜头弹飞 6，右侧抬手抛接 7'
+ $('hint').textContent='向对侧斜上抛，双手同时抛可交换'
  }catch{if(id===epoch){demo();note(file?'无法播放，请换用 H.264 MP4 视频。':'无法开启摄像头，请检查设备及网站权限。')}return}
  statusText('加载识别模型…');note('首次加载需要联网，视频和摄像头画面不会上传。')
  try{await (loading??=prepare());if(id!==epoch)return
- ready=true;statusText('正在识别…');note('画面左侧为 6，右侧为 7。间距按掌宽估算。')
+ ready=true;statusText('正在识别…');note('初始左 6 右 7，数字跟随接住它的手。间距按掌宽估算。')
  if(file){v.currentTime=0;await v.play()}}
  catch{loading=null;if(id===epoch){statusText('模型未就绪');note('请检查网络与 WebGL，重新导入或重启摄像头。')}}
 }
@@ -349,7 +452,7 @@ canvas.onpointerdown=e=>{
  moving={i,mx,my,b};canvas.setPointerCapture(e.pointerId);return
  }
  if(mode!=='demo')return
- let [x,y]=point(e);drag=hands.findIndex(p=>Math.abs(p.x-x)<100&&y>p.y-230&&y<p.y+100)
+ let [x,y]=point(e);drag=hands.findIndex(p=>Math.abs(p.x-x)<U*.09&&y>p.y-U*.03&&y<p.y+U*.1)
  if(drag<0)return
  canvas.setPointerCapture(e.pointerId);let p=hands[drag];press={x,y,px:p.x,py:p.y,t:performance.now()}
 }
@@ -360,10 +463,10 @@ canvas.onpointermove=e=>{
  return
  }
  if(drag<0)return
- let [x,y]=point(e),p=hands[drag];p.x=clamp(press.px+x-press.x,drag?800:90,drag?1190:660);p.y=clamp(press.py+y-press.y,160,630)
+ let [x,y]=point(e),p=hands[drag];p.x=clamp(press.px+x-press.x,U*.06,W-U*.06);p.y=clamp(press.py+y-press.y,U*.16,H-U*.065)
 }
-canvas.onpointerup=e=>{if(moving){let [x,y]=point(e);if(mode==='demo'&&moving.i===2&&Math.hypot(x-moving.mx,y-moving.my)<6)launch(hands[1],performance.now(),1.8);moving=null;return}if(drag>=0){let p=hands[drag],t=performance.now();
- if(drag===1&&(t-press.t<280||press.py-p.y>50))launch(p,t,1.8);drag=-1}}
+canvas.onpointerup=e=>{if(moving){let [x,y]=point(e);if(mode==='demo'&&moving.i&&Math.hypot(x-moving.mx,y-moving.my)<6)toss(owner[moving.i-1],performance.now());moving=null;return}if(drag>=0){let p=hands[drag],t=performance.now();
+ if(t-press.t<280||press.py-p.y>U*.04)toss(drag,t);drag=-1}}
 canvas.onpointercancel=()=>{moving=null;drag=-1}
 let fallbackFrames=[],lastBackup=-1,keepAlive
 // A video-only WebM fallback for browsers that expose MediaRecorder but return empty chunks.
@@ -476,5 +579,23 @@ $('rec').onclick=async()=>{
 }
 
 window.addEventListener('pagehide',stop)
-demo();style();init3();requestAnimationFrame(draw)
+$('sensitivity').oninput=e=>$('sense').textContent=e.target.value+'%'
+function fitCover(){
+ if($('welcome').hidden)return
+ let r=$('land').getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2,2048/Math.max(r.width,r.height))
+ let w=Math.round(r.width*d),h=Math.round(r.height*d)
+ if(w&&h&&(W!==w||H!==h))resize(w,h)
+}
+function cover(){
+ if(recorder?.state==='recording')return note('请先停止录制')
+ $('clip').pause();$('fit').value='contain';$('guide').hidden=true;demo();$('welcome').hidden=false;$('land').append($('stage'));fitCover()
+}
+function enter(){
+ $('welcome').hidden=true;$('mount').after($('stage'));demo();frameGuide()
+}
+$('live').onclick=()=>{enter();start()}
+$('movie').onclick=()=>{enter();$('file').click()}
+$('studio').onclick=enter;$('back').onclick=cover
+new ResizeObserver(fitCover).observe($('land'))
+style();cover();init3();requestAnimationFrame(draw)
 </script></html>
