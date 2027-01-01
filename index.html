@@ -18,6 +18,8 @@ header,.row,footer{display:flex;align-items:center;justify-content:space-between
 <div id="colors"></div>
 <label class="row">大小<b id="sz"></b></label><input aria-label="大小" id="size" type="range" min="55" max="150" value="100">
 <div class="rule"></div><div class="row"><h2>手势抛接</h2><input aria-label="手势抛接" type="checkbox" checked id="throwing"></div>
+<div class="row" style="margin:12px 0"><button id="flick">试弹 6 ↗</button><label>弹飞音效 <input id="fx" type="checkbox" checked></label></div>
+<small>托 6 的手用拇指扣住食指或中指，再快速弹开。收手再入镜可找回 6。</small>
 <label class="row">掌上间距<b id="cm"></b></label><input aria-label="掌上间距" id="gap" type="range" min="0" max="6" step=".5" value="2">
 <div class="rule"></div><h2>背景</h2><div class="tabs" id="tabs"><button class="active">原画</button><button>模糊</button><button>自定义</button></div>
 <small>自定义可选择本地背景图片</small></aside></main>
@@ -64,11 +66,11 @@ async function init3(){
  resize(W,H);style()
  }catch{renderer=null;meshes=[];note('3D 加载失败，已启用平面数字。联网并刷新可重试。')}
 }
-function show(i,x,y,angle=0){
+function show(i,x,y,angle=0,spin=0){
  let el=tiles[i],h=U*.158*$('size').value/100,w=h*el.width/el.height
- x=clamp(x,w/2,W-w/2);y=clamp(y,h,H)-h/2
- if(renderer){let m=meshes[i];m.visible=true;m.scale.set(w,h,1);m.position.set(x,H-y,angle*90);m.rotation.set(angle*.52,angle*.83,-angle*.3)}
- else{c.save();c.translate(x,y);c.rotate(angle*.3);c.drawImage(el,-w/2,-h/2,w,h);c.restore()}
+ if(!spin){x=clamp(x,w/2,W-w/2);y=clamp(y,h,H)}y-=h/2
+ if(renderer){let m=meshes[i];m.visible=true;m.scale.set(w,h,1);m.position.set(x,H-y,angle*90);m.rotation.set(angle*.52,angle*.83+spin*.46,spin-angle*.3)}
+ else{c.save();c.translate(x,y);c.rotate(angle*.3-spin);c.drawImage(el,-w/2,-h/2,w,h);c.restore()}
 }
 function sunset(){
  let a=sky.getContext('2d');a.save();a.scale(W/1280,H/720)
@@ -88,7 +90,7 @@ function oval(x,y,w,h,colors){
  colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s));c.fillStyle=g;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()
 }
 let hands=[],person,drag=-1,press,clock=0
-function resetTracks(){hands=[{},{}];person=null;masked=false;lastFrame=-1}
+function resetTracks(){restore();hands=[{},{}];person=null;masked=false;lastFrame=-1}
 function character(t){
  let x=W*.611,y=H*.589+7*Math.sin(t*.002),cream=['#fffce0','#ffe494','#e78b49']
  oval(x,y+276,217,267,cream);oval(x,y,178,163,cream)
@@ -102,10 +104,65 @@ function character(t){
  if(drag!==i){p.x=i?1100:465;p.y=(i?536:463)+16*Math.sin(t*.002+i*3)}
  p.scale=12;p.seen=t;oval(p.x,p.y+47,86,47,cream)
  })
- person={x:221,y:551,seen:t}
+ person={seen:t}
+}
+let exit6=null,armed={},audioCtx
+function unlock(){
+ if(!$('fx').checked)return
+ try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch{}
+}
+document.addEventListener('pointerdown',unlock)
+document.addEventListener('keydown',unlock)
+$('fx').onchange=unlock
+function swoosh(){
+ if(!audioCtx||!$('fx').checked)return
+ let a=audioCtx,t=a.currentTime
+ // Short spring snap and a moving band of filtered air.
+ let o=a.createOscillator(),g=a.createGain()
+ o.frequency.setValueAtTime(340,t);o.frequency.exponentialRampToValueAtTime(1550,t+.076);o.frequency.exponentialRampToValueAtTime(590,t+.28)
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.18,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.29)
+ o.connect(g).connect(a.destination);o.start(t);o.stop(t+.3)
+ let src=a.createBufferSource(),buf=a.createBuffer(1,Math.ceil(a.sampleRate*.78),a.sampleRate),data=buf.getChannelData(0)
+ for(let j=0;j<data.length;j++)data[j]=2*Math.random()-1
+ src.buffer=buf
+ let filter=a.createBiquadFilter(),vol=a.createGain(),pan=a.createStereoPanner()
+ filter.type='bandpass';filter.frequency.setValueAtTime(4300,t);filter.frequency.exponentialRampToValueAtTime(380,t+.74)
+ vol.gain.setValueAtTime(0,t);vol.gain.linearRampToValueAtTime(.31,t+.14);vol.gain.exponentialRampToValueAtTime(.001,t+.74)
+ pan.pan.setValueAtTime(-.35,t);pan.pan.linearRampToValueAtTime(.9,t+.71)
+ src.connect(filter).connect(vol).connect(pan).connect(a.destination);src.start(t)
+}
+function restore(){
+ exit6=null;armed={};$('flick').textContent=mode==='demo'?'试弹 6 ↗':'弹指提示'
+ if(hands[0])hands[0].flight=null
+}
+function eject(t){
+ let p=hands[0]
+ if(exit6||!p||!(t-p.seen<360))return
+ exit6={x:p.x,y:clamp(p.y-p.scale*$('gap').value,U*.158*$('size').value/100,H),t}
+ p.flight=null;armed={};$('flick').textContent='找回 6';swoosh()
+}
+$('flick').onclick=()=>{
+ if(exit6)restore()
+ else if(mode==='demo')eject(performance.now())
+ else note('请用画面左侧的手扣指后弹开，或切换到演示试弹。')
+}
+function finger(p,t){
+ if(exit6||!$('throwing').checked){armed={};return}
+ let l=p.l,d=(i,j)=>Math.hypot((l[i].x-l[j].x)*W,(l[i].y-l[j].y)*H)
+ let unit=Math.max(d(5,17),d(0,9)*.72,12)
+ for(let i of [8,12]){
+ let gap=d(i,4)/unit,reach=d(i,i-3)/unit,rad=d(i,0)/unit,last=armed[i]
+ if(last&&last.key===p.k&&t-last.t<360&&gap>.56&&reach>.59&&
+ (reach-last.reach>.24||rad-last.rad>.34)&&
+ (gap-last.gap)*1000/Math.max(t-last.t,15)>1.65){
+ eject(t);return
+ }
+ if(gap<.32)armed[i]={key:p.k,t,gap,reach,rad}
+ else if(last&&t-last.t>=360)delete armed[i]
+ }
 }
 function launch(p,t,power){
- if(!$('throwing').checked||p.flight)return
+ if(!$('throwing').checked||p.flight||(p===hands[0]&&exit6))return
  p.flight={start:t,x:p.x,y:p.y,duration:clamp(520+power*95,580,910),lift:U*clamp(.14+power*.08,.2,.45)}
 }
 function track(p,x,y,scale,t,key,cy){
@@ -123,19 +180,18 @@ function detect(r){
  if(!l)return null
  let x=0,y=0;for(let j of [0,5,9,13,17]){x+=l[j].x*W/5;y+=l[j].y*H/5}
  let scale=clamp(Math.hypot((l[5].x-l[17].x)*W,(l[5].y-l[17].y)*H)/7.5,U*.005,U*.04)
- return {x,y,top:Math.min(...l.map(p=>p.y))*H,scale,k}
+ return {l,x,y,top:Math.min(...l.map(p=>p.y))*H,scale,k}
  }).filter(Boolean).sort((a,b)=>a.x-b.x)
  let center=W/2
  if(pose){
  let a=pose[11],b=pose[12];center=(a.x+b.x)*W/2
- let x=Math.min(a.x,b.x)*W-U*.185,y=(a.y+b.y)*H/2+U*.13
- let f=person&&t-person.seen<350?.35:1
- person={x:f*x+(1-f)*(person?.x||0),y:f*y+(1-f)*(person?.y||0),seen:t}
+ person={seen:t}
  }
  arr.forEach((p,i)=>{
  let side=arr.length===2?i:+(p.x>=center)
  if(arr.length===1&&hands[1-side].key===p.k)hands[1-side].seen=-999
  track(hands[side],p.x,p.top,p.scale,t,p.k,p.y)
+ if(!side)finger(p,t)
  })
  statusText(pose||arr.length?'已识别 '+arr.length+' 只手':'等待人物入镜')
 }
@@ -172,14 +228,17 @@ function draw(t){
  meshes.forEach(m=>m.visible=false)
  let now=mode==='file'&&v.paused?clock:t;clock=now
  let live=p=>p&&now-p.seen<360
- if(live(person)){
- let x=person.x,y=person.y,s=U*.158*$('size').value/100
- if(live(hands[0])&&Math.abs(y-hands[0].y)<s*1.15&&Math.abs(Math.max(s,x)-hands[0].x)<s*1.4){
- x=hands[0].x-s*1.44;if(x<s)y=hands[0].y+(hands[0].y<H-s*1.4?s*1.28:-s*1.38)
- }
- show(0,x,y)
- }
+ if(live(person))show(0,W*.173,H*.765)
  hands.forEach((p,i)=>{
+ if(!i&&exit6){
+ let u=clamp((now-exit6.t)/760,0,1)
+ if(u<1){
+ let x=exit6.x+(W+U*.25-exit6.x)*(.65*u+.35*u*u)
+ let y=exit6.y-U*(1.14*u-.99*u*u)
+ show(1,x,y,Math.sin(u*Math.PI),-u*Math.PI*5)
+ }else if(mode!=='demo'&&!live(p))restore()
+ return
+ }
  let u=p.flight?clamp((now-p.flight.start)/p.flight.duration,0,1):1
  if(u>=1)p.flight=null
  if(!live(p)&&!p.flight)return
@@ -206,10 +265,10 @@ $('load').onclick=async()=>{
  finally{busy=false;$('load').disabled=false}
 }
 function demo(){
- stop();mode='demo';$('load').hidden=!!model;resize(1280,720);statusText('互动演示');$('hint').textContent='点击 6 或 7 试抛，也可以拖动小手'
+ stop();mode='demo';restore();$('load').hidden=!!model;resize(1280,720);statusText('互动演示');$('hint').textContent='点击 6 或 7 试抛，也可以拖动小手'
 }
 async function start(file){
- stop();$('load').hidden=true;let id=epoch;mode=file?'file':'cam';statusText('准备画面…')
+ stop();$('load').hidden=true;let id=epoch;mode=file?'file':'cam';$('flick').textContent='弹指提示';statusText('准备画面…')
  try{
  if(file){url=URL.createObjectURL(file);v.src=url}
  else{let stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false})
@@ -245,7 +304,7 @@ for(let color of ['#ffcf72','#fffaf0','#ff8eab','#bfadff','#83c6ff','#77e5c4','#
  let b=document.createElement('button');b.style.background=color;b.title=color;b.onclick=()=>{$('color').value=color;style()};$('colors').append(b)
 }
 for(let id of ['color','font','gap','size'])$(id).oninput=style
-$('reset').onclick=()=>{$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;$('throwing').checked=true;background(0);style()}
+$('reset').onclick=()=>{$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;restore();$('fx').checked=true;$('throwing').checked=true;background(0);style()}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.()
 $('snap').onclick=()=>{let a=document.createElement('a');a.download='Palm-2027.png';a.href=canvas.toDataURL();a.click()}
 function point(e){let r=canvas.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return [(e.clientX-r.x-r.width/2)/s+W/2,(e.clientY-r.y-r.height/2)/s+H/2]}
