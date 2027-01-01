@@ -4,19 +4,26 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;width:min(1200px,94%);background:#101117;color:#f6f5fc;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;--a:#ffda88;--line:#33343e}
 header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:30px 0}strong{font-size:21px}small,#status,footer{color:#a7a8b7;font-size:13px}b{color:var(--a)}em{font:bold italic 24px Arial;color:var(--a);margin-right:12px}main{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:20px}section,aside{border:1px solid var(--line);border-radius:22px;background:#1a1b23;overflow:hidden}section{display:flex;flex-direction:column}aside{padding:22px}h2{font-size:16px;margin:0}button,select{font:inherit;color:inherit;border:1px solid #41424f;border-radius:11px;background:#292a34;cursor:pointer;padding:9px 14px}button:hover,select:hover{border-color:var(--a)}button:active{transform:scale(.97)}.primary,.active{background:var(--a);color:#20190d;font-weight:bold;border-color:transparent}.bare{background:none;border:none;color:#b7b7c7;padding:5px}#stage{flex:1;display:grid;place-items:center;background:#08090c;min-height:300px;position:relative}canvas{display:block;width:100%;max-height:72vh;object-fit:contain;touch-action:none}#stage:fullscreen canvas{height:100vh;max-height:none}.bar{padding:15px 18px;flex-wrap:wrap}.rule{border-top:1px solid var(--line);margin:19px 0}label.row{margin:15px 0 5px}input{accent-color:var(--a);cursor:pointer}input[type=range]{width:100%;margin:7px 0;height:5px}input[type=color]{width:44px;height:31px;background:none;padding:0;border:none}select{width:65%;padding:7px}#colors{display:flex;gap:11px;margin-top:10px}#colors button{width:25px;height:25px;border-radius:100%;padding:0;border:2px solid #ffffff30}#colors button:hover{outline:2px solid white}.tabs{display:flex;gap:5px;margin:14px 0 8px}.tabs button{flex:1;padding:7px 2px}footer{padding:20px 4px;flex-wrap:wrap}[hidden]{display:none!important}#seek{flex:1;min-width:55px}#notice{color:var(--a)}@media(max-width:850px){main{grid-template-columns:1fr}header{padding:16px 0}header small{display:none}#stage{min-height:0}.bar{padding:12px}button{padding:8px 10px}aside{padding:18px}}
+#screen{cursor:grab}#screen:active{cursor:grabbing}#ratio,#fit{width:auto}#rec{background:#ffbad1;color:#291525;font-weight:bold}#save{color:var(--a)}#clip{display:block;max-height:45vh;width:100%;background:black}#recbar{border-top:1px solid var(--line);justify-content:flex-start}#recbar small{flex-basis:100%}#flick:disabled{color:var(--a);cursor:default}#recbar select{max-width:45%}#guide{position:absolute;border:2px dashed #ffda88;pointer-events:none;box-shadow:0 0 0 3000px #0007}#stage{overflow:hidden}
 </style>
 <header><strong><em>✦ PALM</em>掌上跨年</strong><small>2026　→　2027　 /　 手势互动影像</small></header>
 <main><section>
 <div class="row bar"><div class="row"><button class="primary" id="cam">开启摄像头</button><button id="upload">↑　导入视频</button><button class="bare" id="demo">演示</button></div><span id="status" role="status">●　互动演示</span></div>
-<div id="stage"><canvas id="screen" width="1280" height="720"></canvas></div>
+<div id="stage"><canvas id="screen" width="1280" height="720"></canvas><div id="guide" hidden></div></div>
 <div class="row bar" id="playbar" hidden><button id="play">暂停</button><input id="seek" aria-label="进度" type="range" step=".01" min="0" value="0"><button id="sound">开启原声</button></div>
 <div class="row bar"><small id="hint">拖动左手体验跟随，点击右手试抛</small><div class="row"><button id="load">预加载识别</button><button id="snap">保存照片</button><button id="full">⛶　全屏</button></div></div>
+<div class="row bar" id="recbar"><select aria-label="录制方向" id="ratio"><option value="wide">横屏 16:9</option><option value="tall">竖屏 9:16</option></select>
+<select aria-label="画面适配" id="fit"><option value="contain">完整画面</option><option value="cover">居中裁切</option></select>
+<button id="rec">● 开始录制</button><b id="timer"></b>
+<small id="recinfo">完整画面会保留两侧内容，空白处补黑。录入特效音和已开启的视频原声，不采集麦克风。</small>
+</div><div hidden id="review"><video id="clip" controls playsinline></video><div class="row bar"><span id="details"></span><a id="save" download>保存视频到本地 ↓</a></div></div>
 </section>
 <aside><div class="row"><h2>水平镜像</h2><label><input type="checkbox" id="camMirror">摄像头</label><label><input type="checkbox" id="fileMirror">视频</label></div><div class="rule"></div><div class="row"><h2>数字样式</h2><button class="bare" id="reset">↺ 恢复默认</button></div>
 <label class="row">字体<select id="font"><option value="">奶油金 · 斜体</option><option value="bold Arial">现代黑体</option><option value="bold Georgia">经典衬线</option><option value="bold monospace">等宽数字</option></select></label>
 <label class="row">颜色<span class="row"><small id="hex"></small><input id="color" type="color" value="#ffcf72"></span></label>
 <div id="colors"></div>
-<label class="row">大小<b id="sz"></b></label><input aria-label="大小" id="size" type="range" min="55" max="150" value="100">
+<label class="row">大小<b id="sz"></b></label><input aria-label="大小" id="size" type="range" min="55" max="300" value="100">
+<div class="row" style="margin-top:12px"><small>直接拖动数字调整位置</small><button id="home" class="bare">位置复原</button></div>
 <div class="rule"></div><div class="row"><h2>手势抛接</h2><input aria-label="手势抛接" type="checkbox" checked id="throwing"></div>
 <div class="row" style="margin:12px 0"><button id="flick" disabled>等待亮掌</button><label>音效 <input id="fx" type="checkbox" checked></label></div>
 <small>画面左侧的手五指张开，掌心正对镜头，6 才会向前翻滚放大并消失。收手再入镜可找回。</small>
@@ -66,9 +73,15 @@ async function init3(){
  resize(W,H);style()
  }catch{renderer=null;meshes=[];note('3D 加载失败，已启用平面数字。联网并刷新可重试。')}
 }
+let offsets=[[0,0],[0,0],[0,0]],boxes=[],moving=null
+function position(i,x,y){
+ let h=U*.158*$('size').value/100,w=h*tiles[i].width/tiles[i].height
+ return {x:clamp(x+offsets[i][0]*W,w/2,W-w/2),y:clamp(y+offsets[i][1]*H,h,H),w,h,ax:x,ay:y}
+}
 function show(i,x,y,angle=0,spin=0,zoom=1,opacity=1){
- let el=tiles[i],h=U*.158*$('size').value/100,w=h*el.width/el.height
- if(!spin){x=clamp(x,w/2,W-w/2);y=clamp(y,h,H)}y-=h/2;w*=zoom;h*=zoom
+ let el=tiles[i],box=position(i,x,y),{w,h}=box
+ if(i!==1||!exit6){boxes[i]=box;x=box.x;y=box.y}
+ y-=h/2;w*=zoom;h*=zoom
  if(renderer){let m=meshes[i];m.visible=true;m.material.opacity=opacity;m.scale.set(w,h,1);m.position.set(x,H-y,angle*90);m.rotation.set(angle*.52,angle*.83+spin*.46,spin-angle*.3)}
  else{c.save();c.globalAlpha=opacity;c.translate(x,y);c.rotate(angle*.3-spin);c.drawImage(el,-w/2,-h/2,w,h);c.restore()}
 }
@@ -113,7 +126,6 @@ for(let src of ['cam','file'])$(src+'Mirror').onchange=()=>{
  if(mode===src){resetTracks();frameId=-1}
 }
 function unlock(){
- if(!$('fx').checked)return
  try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch{}
 }
 document.addEventListener('pointerdown',unlock)
@@ -126,7 +138,7 @@ function swoosh(){
  let o=a.createOscillator(),g=a.createGain()
  o.frequency.setValueAtTime(340,t);o.frequency.exponentialRampToValueAtTime(1550,t+.076);o.frequency.exponentialRampToValueAtTime(590,t+.28)
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.18,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.29)
- o.connect(g).connect(a.destination);o.start(t);o.stop(t+.3)
+ o.connect(g).connect(a.destination);if(bus)g.connect(bus);o.start(t);o.stop(t+.3)
  let src=a.createBufferSource(),buf=a.createBuffer(1,Math.ceil(a.sampleRate*.78),a.sampleRate),data=buf.getChannelData(0)
  for(let j=0;j<data.length;j++)data[j]=2*Math.random()-1
  src.buffer=buf
@@ -134,7 +146,7 @@ function swoosh(){
  filter.type='bandpass';filter.frequency.setValueAtTime(4300,t);filter.frequency.exponentialRampToValueAtTime(380,t+.74)
  vol.gain.setValueAtTime(0,t);vol.gain.linearRampToValueAtTime(.31,t+.14);vol.gain.exponentialRampToValueAtTime(.001,t+.74)
  pan.pan.setValueAtTime(-.35,t);pan.pan.linearRampToValueAtTime(0,t+.71)
- src.connect(filter).connect(vol).connect(pan).connect(a.destination);src.start(t)
+ src.connect(filter).connect(vol).connect(pan).connect(a.destination);if(bus)pan.connect(bus);src.start(t)
 }
 function restore(){
  exit6=null;motion=null;$('flick').disabled=true;$('flick').textContent=mode==='demo'?'实拍时亮掌':'等待亮掌'
@@ -143,8 +155,7 @@ function restore(){
 function eject(t){
  let p=hands[0]
  if(exit6||!p||!(t-p.seen<360))return
- let h=U*.158*$('size').value/100
- let x=clamp(p.x,h*.4,W-h*.4),y=clamp(p.y-p.scale*$('gap').value,h,H)
+ let {x,y}=position(1,p.x,p.y-p.scale*$('gap').value+.035*U*.158)
  exit6={x,y,t,duration:850}
  p.flight=null;motion=null;$('flick').disabled=false;$('flick').textContent='找回 6';swoosh()
 }
@@ -154,20 +165,26 @@ function openPalm(l,k){
  let d=(i,j)=>Math.hypot((l[i].x-l[j].x)*W,(l[i].y-l[j].y)*H)
  let v=i=>[(l[i].x-l[0].x)*W,(l[i].y-l[0].y)*H,((l[i].z||0)-(l[0].z||0))*W]
  let [a,b,c]=v(5),[x,y,z]=v(17),nz=a*y-b*x,normal=Math.hypot(b*z-c*y,c*x-a*z,nz)
- if(!normal||(k?nz:-nz)/normal<.63)return false
+ // In image coordinates +Y points down. On a right palm the index is to the viewer's right.
+ if(!normal||(k?-nz:nz)/normal<.46){palmHint='掌心转向镜头';return false}
+ palmHint='请张开五指'
  let width=Math.max(d(5,17),.7*d(0,9),10)
- return [8,12,16,20].every(i=>d(i,0)>d(i-2,0)+width*.23&&d(i,i-3)>.52*width)
- &&d(4,5)>.55*width&&d(4,8)>.58*width&&d(4,0)>d(3,0)
- &&[8,12,16].every(i=>d(i,i+4)>.31*width)
+ return [8,12,16,20].every(i=>d(i,0)>d(i-2,0)+width*.17&&d(i,i-3)>.44*width)
+ &&d(4,5)>.40*width&&d(4,8)>.47*width&&d(4,0)>d(3,0)
+ &&[8,12,16].every(i=>d(i,i+4)>.205*width)&&d(8,20)>width*1.05
 }
+let palmHint=''
 function gesture(p,t){
- if(exit6||!$('throwing').checked||!openPalm(p.l,p.k)){motion=null;return}
+ if(exit6)return
+ if(!$('throwing').checked){motion=null;palmHint='手势已关闭';return}
  let stamp=mode==='file'?lastFrame*1000:t
- if(!motion||motion.key!==p.k||stamp<=motion.stamp||stamp-motion.stamp>320){
+ if(!openPalm(p.l,p.k)){motion=null;return}
+ palmHint='已亮掌，保持一下'
+ if(!motion||motion.key!==p.k||stamp<=motion.stamp||stamp-motion.stamp>850){
  motion={key:p.k,stamp,start:stamp};return
  }
  motion.stamp=stamp
- if(stamp-motion.start>=115)eject(t)
+ if(stamp-motion.start>=100)eject(t)
 }
 function launch(p,t,power){
  if(!$('throwing').checked||p.flight||(p===hands[0]&&exit6))return
@@ -195,6 +212,7 @@ function detect(r){
  let a=pose[11],b=pose[12];center=screenX((a.x+b.x)*W/2)
  person={seen:t}
  }
+ palmHint='左侧手入镜'
  if(!arr.length||(arr.length===1&&arr[0].x>=center))motion=null
  arr.forEach((p,i)=>{
  let side=arr.length===2?i:+(p.x>=center)
@@ -202,6 +220,7 @@ function detect(r){
  track(hands[side],p.x,p.top,p.scale,t,p.k,p.y)
  if(!side)gesture(p,t)
  })
+ if(!exit6)$('flick').textContent=palmHint
  statusText(pose||arr.length?'已识别 '+arr.length+' 只手':'等待人物入镜')
 }
 const base='https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/'
@@ -237,7 +256,7 @@ function draw(t){
  c.restore()
  if(mode==='demo')character(t)
  else{infer();if(mode==='file')$('seek').value=v.currentTime}
- meshes.forEach(m=>m.visible=false)
+ boxes=[];meshes.forEach(m=>m.visible=false)
  let now=mode==='file'&&v.paused?clock:t;clock=now
  let live=p=>p&&now-p.seen<360
  if(live(person))show(0,W*.173,H*.765)
@@ -259,9 +278,11 @@ function draw(t){
  show(i+1,x,y-p.scale*$('gap').value+.035*U*.158,a)
  })
  if(renderer){renderer.render(scene,camera);c.drawImage(renderer.domElement,0,0)}
+ if(recorder?.state==="recording")paintRecord(t)
 }
 
 function stop(){
+ if(recorder?.state==="recording")recorder.stop()
  epoch++;ready=false;drag=-1;v.pause();v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url)
  $('playbar').hidden=true;$('cam').textContent='开启摄像头';resetTracks();v.muted=true;$('sound').textContent='开启原声'
 }
@@ -316,23 +337,99 @@ for(let color of ['#ffcf72','#fffaf0','#ff8eab','#bfadff','#83c6ff','#77e5c4','#
  let b=document.createElement('button');b.style.background=color;b.title=color;b.onclick=()=>{$('color').value=color;style()};$('colors').append(b)
 }
 for(let id of ['color','font','gap','size'])$(id).oninput=style
-$('reset').onclick=()=>{$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;$('camMirror').checked=$('fileMirror').checked=false;resetTracks();frameId=-1;$('fx').checked=true;$('throwing').checked=true;background(0);style()}
+$('reset').onclick=()=>{$('home').click();$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;$('camMirror').checked=$('fileMirror').checked=false;resetTracks();frameId=-1;$('fx').checked=true;$('throwing').checked=true;background(0);style()}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.()
 $('snap').onclick=()=>{let a=document.createElement('a');a.download='Palm-2027.png';a.href=canvas.toDataURL();a.click()}
 function point(e){let r=canvas.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return [(e.clientX-r.x-r.width/2)/s+W/2,(e.clientY-r.y-r.height/2)/s+H/2]}
+$('home').onclick=()=>{offsets=[[0,0],[0,0],[0,0]];moving=null}
 canvas.onpointerdown=e=>{
+ let [mx,my]=point(e)
+ for(let i=2;i>=0;i--){
+ let b=boxes[i];if(!b||Math.abs(mx-b.x)>b.w/2||my<b.y-b.h||my>b.y)continue
+ moving={i,mx,my,b};canvas.setPointerCapture(e.pointerId);return
+ }
  if(mode!=='demo')return
  let [x,y]=point(e);drag=hands.findIndex(p=>Math.abs(p.x-x)<100&&y>p.y-230&&y<p.y+100)
  if(drag<0)return
  canvas.setPointerCapture(e.pointerId);let p=hands[drag];press={x,y,px:p.x,py:p.y,t:performance.now()}
 }
 canvas.onpointermove=e=>{
+ if(moving){
+ let {i,mx,my,b}=moving,[x,y]=point(e)
+ offsets[i]=[(clamp(b.x+x-mx,b.w/2,W-b.w/2)-b.ax)/W,(clamp(b.y+y-my,b.h,H)-b.ay)/H]
+ return
+ }
  if(drag<0)return
  let [x,y]=point(e),p=hands[drag];p.x=clamp(press.px+x-press.x,drag?800:90,drag?1190:660);p.y=clamp(press.py+y-press.y,160,630)
 }
-canvas.onpointerup=e=>{if(drag>=0){let p=hands[drag],t=performance.now();
+canvas.onpointerup=e=>{if(moving){let [x,y]=point(e);if(mode==='demo'&&moving.i===2&&Math.hypot(x-moving.mx,y-moving.my)<6)launch(hands[1],performance.now(),1.8);moving=null;return}if(drag>=0){let p=hands[drag],t=performance.now();
  if(drag===1&&(t-press.t<280||press.py-p.y>50))launch(p,t,1.8);drag=-1}}
-canvas.onpointercancel=()=>drag=-1
+canvas.onpointercancel=()=>{moving=null;drag=-1}
+let recorder,bus,sourceNode,clipURL,started,recordCanvas=make(),out=recordCanvas.getContext('2d')
+function frameGuide(){
+ let guide=$('guide'),stage=$('stage').getBoundingClientRect(),r=canvas.getBoundingClientRect()
+ let ratio=$('ratio').value==='wide'?16/9:9/16
+ guide.hidden=$('fit').value!=='cover'||Math.abs(W/H-ratio)<.002
+ if(guide.hidden)return
+ let scale=Math.min(r.width/W,r.height/H),w=Math.min(W,H*ratio)*scale,h=w/ratio
+ Object.assign(guide.style,{width:w+'px',height:h+'px',left:r.x-stage.x+(r.width-w)/2+'px',top:r.y-stage.y+(r.height-h)/2+'px'})
+}
+new ResizeObserver(frameGuide).observe(canvas)
+$('ratio').onchange=$('fit').onchange=frameGuide
+function paintRecord(t){
+ let {width:w,height:h}=recordCanvas
+ let scale=($('fit').value==='cover'?Math.max:Math.min)(w/W,h/H)
+ out.fillStyle='black';out.fillRect(0,0,w,h);out.drawImage(canvas,(w-W*scale)/2,(h-H*scale)/2,W*scale,H*scale)
+ let secs=Math.floor(Math.max(0,t-started)/1000)
+ $('timer').textContent=String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0')
+}
+function recordingUI(active){
+ for(let id of ['ratio','fit','cam','upload','demo'])$(id).disabled=active
+ $('rec').textContent=active?'■ 停止录制':'● 开始录制'
+ if(!active)$('timer').textContent=''
+}
+$('clip').onloadedmetadata=()=>{$('details').textContent='录制预览 · '+$('clip').videoWidth+' × '+$('clip').videoHeight}
+$('rec').onclick=async()=>{
+ if(recorder?.state==='recording'){recorder.stop();return}
+ if(mode!=='demo'&&v.readyState<2){note('请等待画面加载。');return}
+ if(!window.MediaRecorder||!recordCanvas.captureStream){$('recinfo').textContent='当前浏览器不支持录制，请使用新版 Chrome 或 Edge。';return}
+ $('clip').pause();unlock()
+ let wide=$('ratio').value==='wide',stream,parts=[]
+ recordCanvas.width=wide?1280:720;recordCanvas.height=wide?720:1280
+ try{
+ stream=recordCanvas.captureStream(30)
+ if(audioCtx){
+ await audioCtx.resume()
+ bus??=audioCtx.createMediaStreamDestination()
+ if(mode==='file'&&!sourceNode){sourceNode=audioCtx.createMediaElementSource(v);sourceNode.connect(audioCtx.destination);sourceNode.connect(bus)}
+ stream.addTrack(bus.stream.getAudioTracks()[0].clone())
+ }
+ let mimeType=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))
+ let rec=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:5500000})
+ recorder=rec
+ rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
+ rec.onerror=()=>{$('recinfo').textContent='录制中断，请检查浏览器可用内存。'}
+ rec.onstop=()=>{
+ stream.getTracks().forEach(tr=>tr.stop());recordingUI(false)
+ if(!parts.length){$('recinfo').textContent='没有录到内容，请重试。';return}
+ let type=rec.mimeType||parts[0].type,ext=type.includes('mp4')?'mp4':'webm'
+ let file=new Blob(parts,{type})
+ if(clipURL)URL.revokeObjectURL(clipURL)
+ clipURL=URL.createObjectURL(file)
+ $('clip').src=$('save').href=clipURL
+ $('save').download='Palm-2027-'+Date.now()+'.'+ext
+ $('save').textContent='保存到本地 · '+ext.toUpperCase()+' ↓'
+ $('review').hidden=false
+ $('recinfo').textContent='录制完成。请在下次录制或离开页面前保存视频。'
+ $('review').scrollIntoView({block:'nearest'})
+ }
+ started=performance.now();rec.start(1000);paintRecord(started);recordingUI(true)
+ $('recinfo').textContent='正在录制 · 仅包含合成画面和已开启的声音。停止后可预览并保存。'
+ }catch(e){
+ stream?.getTracks().forEach(tr=>tr.stop());recordingUI(false);$('recinfo').textContent='录制启动失败，请重试或使用 Chrome / Edge。'+e.name
+ }
+}
+
 window.addEventListener('pagehide',stop)
 demo();style();init3();requestAnimationFrame(draw)
 </script></html>
