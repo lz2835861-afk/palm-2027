@@ -1,0 +1,89 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>6767 · 本地修片</title>
+<style>
+body{background:#141315;color:#fff8ee;margin:5vh auto;width:min(94%,900px);font:16px/1.65 system-ui}b,small{color:#ffda8f}h1{font-size:clamp(22px,4vw,34px);margin:8px 0}canvas,video{width:100%;border-radius:18px;background:#232124}a,label{display:inline-block;background:#ffda8f;border-radius:99px;padding:12px 24px;color:#161416;font-weight:700;cursor:pointer;text-decoration:none}p{color:#cbc6be}progress{accent-color:#ffda8f;width:100%}[hidden]{display:none}
+</style>
+<b>6767　/　掌上跨年</b><h1>补回左手的 6，清除右手重影</h1>
+<p>选择原始 720p 短片，自动修复两处数字并追加 7 秒玩法片尾。全程本地处理，请保持页面在前台。</p>
+<canvas width="1280" height="720"></canvas><video hidden controls playsinline></video>
+<progress value="0" max="1"></progress><p id="status" role="status">选择原片即可开始，当前展示片尾预览。</p>
+<label>选择原片并生成<input type="file" accept="video/mp4" hidden></label><a hidden>保存成片</a>
+<script>
+const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false}),msg=$('#status'),out=$('video'),link=$('a'),bar=$('progress')
+function card(t){
+ const g=c.createRadialGradient(640,0,0,640,0,800)
+ g.addColorStop(0,'#493626');g.addColorStop(1,'#121115');c.fillStyle=g;c.fillRect(0,0,1280,720)
+ c.textAlign='center'
+ function line(s,y,size,col='#fff8ed'){c.font='bold '+size+'px "Microsoft YaHei","PingFang SC",sans-serif';c.fillStyle=col;c.fillText(s,640,y,1190)}
+ const gold='#ffda8e'
+ line('2 0 2 6    →    2 0 2 7',95,28,gold)
+ line('6767 掌上跨年',218,90)
+ line('画面左侧的手托起 6，右侧的手托起 7',335,48,gold)
+ line('左侧的手五指张开，掌心正对镜头',411,40)
+ line('6 就会向前翻滚、放大消失',471,40)
+ c.fillStyle=gold;c.beginPath();c.roundRect(463,522,354,74,37);c.fill()
+ line('免费玩，试试看！',572,36,'#171518')
+ line('https://lz2835861-afk.github.io/palm-2027/classic.html',664,36)
+ c.fillStyle=gold;c.fillRect(0,714,1280*t/7,6)
+}
+card(7)
+const six=new Path2D('M539 319 C540 248 582 165 644 165 Q671 164 707 199 L683 224 L670 212 Q625 198 595 254 Q645 223 676 260 C717 295 660 392 602 384 Q538 380 539 319 Z M584 289 Q633 260 634 292 Q631 341 593 341 Q573 338 584 289 Z')
+const seven=new Path2D('M1029 172 L1165 172 L1177 183 L1171 211 Q1100 293 1079 382 L1038 382 L1026 372 Q1047 288 1100 218 L1034 218 L1021 208 Z')
+function paint(v,t,bg,digit){
+ c.drawImage(v,0,0)
+ if(t>5.03&&t<5.9){
+ const p=c.getImageData(548,205,126,145).data
+ let bright=0
+ for(let i=0;i<p.length;i+=16)if(p[i]>237&&p[i+1]>201)bright++
+ if(bright<1200 && t>5.06 && t<5.845){
+ const keys=[[5.05,617,413],[5.18,610,414],[5.29,614,434],[5.45,629,461],[5.59,637,469],[5.71,635,444],[5.82,622,409],[5.91,619,384]]
+ const i=Math.max(1,keys.findIndex(k=>k[0]>=t)),[a,x,y]=keys[i-1],[b,X,Y]=keys[i],u=Math.max(0,(t-a)/(b-a))
+ c.save();c.translate(Math.round(x+u*(X-x)-620),Math.round(y+u*(Y-y)-384));c.clip(six,'evenodd');c.drawImage(bg,0,0);c.restore()
+ }}
+ if(t>13.41&&t<13.89){
+ const p=c.getImageData(960,179,180,226).data
+ let count=0
+ for(let y=100;y<185;y+=2)for(let x=9;x<37;x+=2){let j=(y*180+x)*4;if(p[j]>239&&p[j+1]>213)count++}
+ if(count>200 && t>13.45 && t<13.83){
+ const [x,y]=t<13.56?[996,189]:t<13.66?[960,181]:t<13.75?[1049,210]:[1010,217]
+ const h=t<13.66?258:284
+ c.drawImage(bg,949,152,267,h,949,152,267,h)
+ c.save();c.translate(x-1021,y-172);c.clip(seven);c.drawImage(digit,0,0);c.restore()
+ }}
+}
+function wait(el,event){return new Promise((resolve,reject)=>{el.addEventListener(event,resolve,{once:true});el.addEventListener('error',()=>reject(Error('无法读取视频')),{once:true})})}
+$('input').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ $('label').hidden=true;msg.textContent='正在提取原片数字…'
+ const v=document.createElement('video');v.playsInline=true;v.preload='auto'
+ let ac,stream,rec
+ try{
+ ac=new AudioContext();await ac.resume()
+ const ready=wait(v,'loadeddata');v.src=URL.createObjectURL(f);await ready
+ if(v.videoWidth!==1280||v.videoHeight!==720||Math.abs(v.duration-15.72)>.15)throw Error('请使用原始 1280 × 720、约 15.72 秒的 MP4 文件')
+ const seek=async t=>{const done=wait(v,'seeked');v.currentTime=t;await done}
+ async function snap(t){await seek(t);const a=document.createElement('canvas');a.width=1280;a.height=720;a.getContext('2d').drawImage(v,0,0);return a}
+ const bg=await snap(5.925),digit=await snap(13.405);await seek(0)
+ const dest=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(dest)
+ stream=canvas.captureStream(30);stream.addTrack(dest.stream.getAudioTracks()[0])
+ const mimeType=['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))
+ if(!mimeType)throw Error('当前浏览器不支持导出，请用新版 Chrome')
+ rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:8500000,audioBitsPerSecond:192000})
+ const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+ const stopped=wait(rec,'stop'),ended=wait(v,'ended')
+ paint(v,0,bg,digit);rec.start();msg.textContent='正在修复，请保持页面在前台…'
+ function draw(now,meta){if(v.ended)return;const t=meta?.mediaTime??v.currentTime;paint(v,t,bg,digit);bar.value=t/(v.duration+7);next()}
+ function next(){if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(draw);else requestAnimationFrame(draw)}
+ next();await v.play();await ended
+ msg.textContent='正在添加免费体验链接与玩法说明…'
+ await new Promise(resolve=>{const start=performance.now();function tick(){const s=(performance.now()-start)/1000;card(Math.min(7,s));bar.value=(v.duration+s)/(v.duration+7);if(s<7)requestAnimationFrame(tick);else resolve()}tick()})
+ rec.stop();await stopped
+ const blob=new Blob(chunks,{type:mimeType.split(';')[0]})
+ if(blob.size<50000)throw Error('导出失败，请刷新重试')
+ link.href=out.src=URL.createObjectURL(blob);link.download='6767-classic.'+(mimeType.includes('mp4')?'mp4':'webm')
+ link.hidden=out.hidden=false;canvas.hidden=true;msg.textContent='已生成，请预览后保存到本地。'
+ }catch(err){msg.textContent=err.message||'请使用新版 Chrome 重试';$('label').hidden=false;e.target.value=''}
+ finally{v.pause();if(rec?.state==='recording')rec.stop();stream?.getTracks().forEach(t=>t.stop());ac?.close();URL.revokeObjectURL(v.src)}
+}
+</script></html>
