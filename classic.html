@@ -18,7 +18,7 @@ header,.row,footer{display:flex;align-items:center;justify-content:space-between
 <small id="recinfo">完整画面会保留两侧内容，空白处补黑。录入特效音和已开启的视频原声，不采集麦克风。</small>
 </div><div hidden id="review"><video id="clip" controls playsinline></video><div class="row bar"><span id="details"></span><a id="save" download>保存视频到本地 ↓</a></div></div>
 </section>
-<aside><div class="row"><h2>水平镜像</h2><label><input type="checkbox" id="camMirror">摄像头</label><label><input type="checkbox" id="fileMirror">视频</label></div><div class="rule"></div><div class="row"><h2>数字样式</h2><button class="bare" id="reset">↺ 恢复默认</button></div>
+<aside><div class="row"><h2>水平镜像</h2><label><input type="checkbox" id="camMirror" checked>摄像头</label><label><input type="checkbox" id="fileMirror" checked>视频</label></div><div class="rule"></div><div class="row"><h2>数字样式</h2><button class="bare" id="reset">↺ 恢复默认</button></div>
 <label class="row">字体<select id="font"><option value="">奶油金 · 斜体</option><option value="bold Arial">现代黑体</option><option value="bold Georgia">经典衬线</option><option value="bold monospace">等宽数字</option></select></label>
 <label class="row">颜色<span class="row"><small id="hex"></small><input id="color" type="color" value="#ffcf72"></span></label>
 <div id="colors"></div>
@@ -122,7 +122,14 @@ function character(t){
 let exit6=null,motion=null,audioCtx
 function mirror(){return mode!=='demo'&&$(mode+'Mirror').checked}
 function screenX(x){return mirror()?W-x:x}
+function rememberMirror(src){
+  try{localStorage.setItem('palm.mirror.'+src,String($(src+'Mirror').checked))}catch{}
+}
+for(const src of ['cam','file']){
+  try{$(src+'Mirror').checked=localStorage.getItem('palm.mirror.'+src)!=='false'}catch{}
+}
 for(let src of ['cam','file'])$(src+'Mirror').onchange=()=>{
+ rememberMirror(src);
  if(mode===src){resetTracks();frameId=-1}
 }
 function unlock(){
@@ -337,7 +344,7 @@ for(let color of ['#ffcf72','#fffaf0','#ff8eab','#bfadff','#83c6ff','#77e5c4','#
  let b=document.createElement('button');b.style.background=color;b.title=color;b.onclick=()=>{$('color').value=color;style()};$('colors').append(b)
 }
 for(let id of ['color','font','gap','size'])$(id).oninput=style
-$('reset').onclick=()=>{$('home').click();$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;$('camMirror').checked=$('fileMirror').checked=false;resetTracks();frameId=-1;$('fx').checked=true;$('throwing').checked=true;background(0);style()}
+$('reset').onclick=()=>{$('home').click();$('color').value='#ffcf72';$('font').value='';$('size').value=100;$('gap').value=2;$('camMirror').checked=$('fileMirror').checked=true;['cam','file'].forEach(rememberMirror);resetTracks();frameId=-1;$('fx').checked=true;$('throwing').checked=true;background(0);style()}
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen?.()
 $('snap').onclick=()=>{let a=document.createElement('a');a.download='Palm-2027.png';a.href=canvas.toDataURL();a.click()}
 function point(e){let r=canvas.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return [(e.clientX-r.x-r.width/2)/s+W/2,(e.clientY-r.y-r.height/2)/s+H/2]}
